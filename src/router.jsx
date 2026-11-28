@@ -16,6 +16,7 @@ import HealthReadings from './pages/readings/HealthReadings';
 import ChatPage from './pages/chat/ChatPage.jsx';
 import Medications from './pages/medications/Medications.jsx';
 import AvailableDoctors from './pages/doctors/AvailableDoctors.jsx';
+import MyPatients from './pages/patients/MyPatients.jsx';
 
 const router = createBrowserRouter([
   {
@@ -72,6 +73,7 @@ const router = createBrowserRouter([
         ),
         children: [
           { index: true, element: <DashboardPlaceholder title="Dashboard" icon="dashboard" role="Doctor" /> },
+          { path: 'patients', element: <MyPatients /> },
           { path: 'messages', element: <ChatPage role="Doctor" /> },
         ],
       },
