@@ -19,6 +19,7 @@ import AvailableDoctors from './pages/doctors/AvailableDoctors.jsx';
 import MyPatients from './pages/patients/MyPatients.jsx';
 import PatientDetails from './pages/patients/PatientDetails.jsx';
 import DoctorProfile from './pages/doctors/DoctorProfile.jsx';
+import PatientProfile from './pages/patients/PatientProfile.jsx';
 
 const router = createBrowserRouter([
   {
@@ -51,7 +52,7 @@ const router = createBrowserRouter([
           { path: 'messages', element: <ChatPage role="Patient" /> },
           { path: 'alerts', element: <DashboardPlaceholder title="Alerts" icon="notifications" role="Patient" /> },
           { path: 'predictions', element: <DashboardPlaceholder title="AI Predictions" icon="psychology" role="Patient" /> },
-          { path: 'profile', element: <DashboardPlaceholder title="Profile" icon="person" role="Patient" /> },
+          { path: 'profile', element: <PatientProfile /> },
         ],
       },
       {
