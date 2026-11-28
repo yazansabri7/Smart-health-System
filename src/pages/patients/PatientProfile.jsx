@@ -1,4 +1,5 @@
-import { Alert, Avatar, Box, Button, Chip, CircularProgress, Paper, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, CircularProgress, Paper, Stack, Typography } from '@mui/material';
+import ProfilePictureControls from '../doctors/ProfilePictureControls.jsx';
 import MaterialIcon from '../../components/layout/MaterialIcon';
 import usePatientProfile from '../../hooks/usePatientProfile.js';
 import { useState } from 'react';
@@ -8,6 +9,7 @@ import EditPatientProfileDialog from './EditPatientProfileDialog.jsx';
 function PatientProfileContent() {
   const [editingProfile, setEditingProfile] = useState(null);
   const [updated, setUpdated] = useState(false);
+  const [pictureUpdated, setPictureUpdated] = useState(false);
   const { data: profile, isPending, isError, isFetching, refetch } = usePatientProfile();
   const name = profile?.fullName?.trim() || '';
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase();
@@ -34,13 +36,15 @@ function PatientProfileContent() {
       ) : (
         <Stack spacing={3}>
           {updated && <Alert severity="success">Patient profile updated successfully.</Alert>}
+          {pictureUpdated && <Alert severity="success">Profile picture updated successfully.</Alert>}
           <Button variant="outlined" startIcon={<MaterialIcon name="edit" />} sx={{ alignSelf: 'flex-start', borderRadius: 3 }}
             onClick={() => { setUpdated(false); setEditingProfile(profile); }}>Edit Profile</Button>
           {editingProfile && <EditPatientProfileDialog profile={editingProfile} onClose={() => setEditingProfile(null)}
             onUpdated={() => { setEditingProfile(null); setUpdated(true); }} />}
           <Paper variant="outlined" sx={{ p: 3, borderRadius: 4 }}>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ sm: 'center' }}>
-              <Avatar src={profile.profilePicture || undefined} alt={name || 'Patient'} sx={{ width: 64, height: 64, bgcolor: 'action.selected', color: 'primary.main' }}>{initials || '?'}</Avatar>
+              <ProfilePictureControls role="Patient" picture={profile.profilePicture} name={name} initials={initials}
+                onUpdated={() => setPictureUpdated(true)} />
               <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
                 {name && <Typography component="h3" variant="h5">{name}</Typography>}
                 <Chip label="Patient" size="small" variant="outlined" sx={{ mt: 1 }} />
