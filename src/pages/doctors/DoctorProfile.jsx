@@ -1,7 +1,13 @@
 import { Alert, Avatar, Box, Button, Chip, CircularProgress, LinearProgress, Paper, Stack, Typography } from '@mui/material';
 import useDoctorProfile from '../../hooks/useDoctorProfile.js';
+import { useState } from 'react';
+import useAuth from '../../auth/useAuth.js';
+import EditDoctorProfileDialog from './EditDoctorProfileDialog.jsx';
+import MaterialIcon from '../../components/layout/MaterialIcon';
 
-export default function DoctorProfile() {
+function DoctorProfileContent() {
+  const [editing, setEditing] = useState(false);
+  const [updated, setUpdated] = useState(false);
   const { data: profile, isPending, isError, isFetching, refetch } = useDoctorProfile();
   const name = profile?.fullName?.trim() || '';
   const initials = name.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
@@ -26,6 +32,11 @@ export default function DoctorProfile() {
         </Alert>
       ) : (
         <Stack spacing={3}>
+          {updated && <Alert severity="success">Doctor profile updated successfully.</Alert>}
+          <Button variant="outlined" startIcon={<MaterialIcon name="edit" />} sx={{ alignSelf: 'flex-start', borderRadius: 3 }}
+            onClick={() => { setUpdated(false); setEditing(true); }}>Edit Profile</Button>
+          {editing && <EditDoctorProfileDialog profile={profile} onClose={() => setEditing(false)}
+            onUpdated={() => { setEditing(false); setUpdated(true); }} />}
           <Paper variant="outlined" sx={{ p: 3, borderRadius: 4 }}>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ sm: 'center' }}>
               <Avatar src={profile.profilePicture || undefined} alt={name || 'Doctor'} sx={{ width: 64, height: 64, bgcolor: 'action.selected', color: 'primary.main' }}>{initials || '?'}</Avatar>
@@ -70,4 +81,9 @@ export default function DoctorProfile() {
       )}
     </Box>
   );
+}
+
+export default function DoctorProfile() {
+  const { version } = useAuth();
+  return <DoctorProfileContent key={version} />;
 }
