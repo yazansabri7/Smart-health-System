@@ -14,6 +14,16 @@ import {
 import { Link } from 'react-router-dom';
 import MaterialIcon from '../layout/MaterialIcon';
 import NotificationBell from './NotificationBell.jsx';
+import useDoctorProfile from '../../hooks/useDoctorProfile.js';
+
+function DoctorAvatar({ displayName }) {
+  const { data: profile } = useDoctorProfile();
+  return (
+    <Avatar src={profile?.profilePicture || undefined} sx={{ width: 34, height: 34, bgcolor: 'primary.main', fontSize: 14 }}>
+      {displayName.charAt(0).toUpperCase()}
+    </Avatar>
+  );
+}
 
 export default function Navbar({
   title,
@@ -100,9 +110,9 @@ export default function Navbar({
             onClick={openProfileMenu}
             sx={{ p: 0.5 }}
           >
-            <Avatar src={user?.avatarUrl} sx={{ width: 34, height: 34, bgcolor: 'primary.main', fontSize: 14 }}>
+            {role === 'Doctor' ? <DoctorAvatar displayName={displayName} /> : <Avatar src={user?.avatarUrl} sx={{ width: 34, height: 34, bgcolor: 'primary.main', fontSize: 14 }}>
               {displayName.charAt(0).toUpperCase()}
-            </Avatar>
+            </Avatar>}
           </IconButton>
         </Tooltip>
         <Box sx={{ display: { xs: 'none', md: 'block' }, maxWidth: 160 }}>
