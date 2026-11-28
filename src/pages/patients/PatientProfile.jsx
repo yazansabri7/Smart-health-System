@@ -1,0 +1,66 @@
+import { Alert, Avatar, Box, Button, Chip, CircularProgress, Paper, Stack, Typography } from '@mui/material';
+import MaterialIcon from '../../components/layout/MaterialIcon';
+import usePatientProfile from '../../hooks/usePatientProfile.js';
+
+export default function PatientProfile() {
+  const { data: profile, isPending, isError, isFetching, refetch } = usePatientProfile();
+  const name = profile?.fullName?.trim() || '';
+  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase();
+  const datePart = profile?.dateOfBirth?.split('T')[0];
+  const birthDate = datePart ? new Date(`${datePart}T00:00:00Z`) : null;
+  const birthday = birthDate && !Number.isNaN(birthDate.getTime())
+    ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' }).format(birthDate) : null;
+  const health = [['Age', profile?.age, 'years', 'cake'], ['Height', profile?.height, 'cm', 'height'], ['Weight', profile?.weight, 'kg', 'monitor_weight']]
+    .filter(([, value]) => Number.isFinite(value));
+  const fields = [
+    ['Full Name', profile?.fullName, 'person'], ['Username', profile?.userName, 'account_circle'],
+    ['Email', profile?.email, 'mail'], ['Phone Number', profile?.phoneNumber, 'call'], ['City', profile?.city, 'location_on'],
+    ['Date of Birth', birthday, 'calendar_month'], ['Gender', profile?.gender === 1 ? 'Male' : profile?.gender === 0 ? 'Female' : null, 'person'],
+  ].filter(([, value]) => typeof value === 'string' && value.trim() !== '');
+
+  return (
+    <Box>
+      <Typography variant="overline" color="text.secondary">Patient workspace</Typography>
+      <Typography component="h2" variant="h4" sx={{ fontWeight: 750, mt: 0.5, mb: 3 }}>Profile</Typography>
+      {isPending ? <CircularProgress size={24} aria-label="Loading patient profile" /> : isError ? (
+        <Alert severity="error" action={<Button color="inherit" disabled={isFetching} onClick={() => refetch()}>Try again</Button>}>
+          Unable to load your profile. Please try again.
+        </Alert>
+      ) : (
+        <Stack spacing={3}>
+          <Paper variant="outlined" sx={{ p: 3, borderRadius: 4 }}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ sm: 'center' }}>
+              <Avatar src={profile.profilePicture || undefined} alt={name || 'Patient'} sx={{ width: 64, height: 64, bgcolor: 'action.selected', color: 'primary.main' }}>{initials || '?'}</Avatar>
+              <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                {name && <Typography component="h3" variant="h5">{name}</Typography>}
+                <Chip label="Patient" size="small" variant="outlined" sx={{ mt: 1 }} />
+              </Box>
+            </Stack>
+          </Paper>
+          {health.length > 0 && <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 2 }}>
+            {health.map(([label, value, unit, icon]) => (
+              <Paper key={label} variant="outlined" sx={{ p: 3, borderRadius: 4 }}>
+                <MaterialIcon name={icon} sx={{ color: 'primary.main' }} />
+                <Typography color="text.secondary" sx={{ mt: 1 }}>{label}</Typography>
+                <Typography variant="h5">{value} {unit}</Typography>
+              </Paper>
+            ))}
+          </Box>}
+          {fields.length > 0 && <Paper variant="outlined" sx={{ p: 3, borderRadius: 4 }}>
+            <Typography component="h3" variant="h6" sx={{ mb: 2 }}>Personal Information</Typography>
+            <Box component="dl" sx={{ m: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 3 }}>
+              {fields.map(([label, value, icon]) => (
+                <Box key={label} sx={{ minWidth: 0 }}>
+                  <Stack component="dt" direction="row" spacing={1} alignItems="center" sx={{ color: 'text.secondary' }}>
+                    <MaterialIcon name={icon} sx={{ fontSize: 18 }} /><Typography component="span" variant="body2">{label}</Typography>
+                  </Stack>
+                  <Typography component="dd" sx={{ m: 0, mt: 0.5, overflowWrap: 'anywhere' }}>{value}</Typography>
+                </Box>
+              ))}
+            </Box>
+          </Paper>}
+        </Stack>
+      )}
+    </Box>
+  );
+}
