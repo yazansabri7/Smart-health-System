@@ -4,13 +4,13 @@ import MaterialIcon from '../../components/layout/MaterialIcon';
 import useUploadProfilePicture from '../../hooks/useUploadProfilePicture.js';
 import useRemoveProfilePicture from '../../hooks/useRemoveProfilePicture.js';
 
-export default function ProfilePictureControls({ picture, name, initials, onUpdated }) {
+export default function ProfilePictureControls({ picture, name, initials, onUpdated, role = 'Doctor' }) {
   const [anchor, setAnchor] = useState(null);
   const [dialog, setDialog] = useState(null);
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
-  const upload = useUploadProfilePicture();
-  const remove = useRemoveProfilePicture();
+  const upload = useUploadProfilePicture(role);
+  const remove = useRemoveProfilePicture(role);
   const saving = useRef(false);
   const pending = upload.isPending || remove.isPending;
   const error = upload.error || remove.error;
@@ -54,7 +54,7 @@ export default function ProfilePictureControls({ picture, name, initials, onUpda
   return (
     <>
       <Box sx={{ position: 'relative', width: 64, height: 64, flexShrink: 0 }}>
-        <Avatar src={picture || undefined} alt={name || 'Doctor'} sx={{ width: 64, height: 64, bgcolor: 'action.selected', color: 'primary.main' }}>{initials || '?'}</Avatar>
+        <Avatar src={picture || undefined} alt={name || role} sx={{ width: 64, height: 64, bgcolor: 'action.selected', color: 'primary.main' }}>{initials || '?'}</Avatar>
         <Tooltip title="Profile picture options">
           <IconButton size="small" aria-label="Profile picture options" aria-haspopup="menu" aria-controls={anchor ? 'profile-picture-menu' : undefined}
             onClick={event => setAnchor(event.currentTarget)}
