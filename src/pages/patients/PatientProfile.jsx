@@ -1,8 +1,13 @@
 import { Alert, Avatar, Box, Button, Chip, CircularProgress, Paper, Stack, Typography } from '@mui/material';
 import MaterialIcon from '../../components/layout/MaterialIcon';
 import usePatientProfile from '../../hooks/usePatientProfile.js';
+import { useState } from 'react';
+import useAuth from '../../auth/useAuth.js';
+import EditPatientProfileDialog from './EditPatientProfileDialog.jsx';
 
-export default function PatientProfile() {
+function PatientProfileContent() {
+  const [editingProfile, setEditingProfile] = useState(null);
+  const [updated, setUpdated] = useState(false);
   const { data: profile, isPending, isError, isFetching, refetch } = usePatientProfile();
   const name = profile?.fullName?.trim() || '';
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase();
@@ -28,6 +33,11 @@ export default function PatientProfile() {
         </Alert>
       ) : (
         <Stack spacing={3}>
+          {updated && <Alert severity="success">Patient profile updated successfully.</Alert>}
+          <Button variant="outlined" startIcon={<MaterialIcon name="edit" />} sx={{ alignSelf: 'flex-start', borderRadius: 3 }}
+            onClick={() => { setUpdated(false); setEditingProfile(profile); }}>Edit Profile</Button>
+          {editingProfile && <EditPatientProfileDialog profile={editingProfile} onClose={() => setEditingProfile(null)}
+            onUpdated={() => { setEditingProfile(null); setUpdated(true); }} />}
           <Paper variant="outlined" sx={{ p: 3, borderRadius: 4 }}>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ sm: 'center' }}>
               <Avatar src={profile.profilePicture || undefined} alt={name || 'Patient'} sx={{ width: 64, height: 64, bgcolor: 'action.selected', color: 'primary.main' }}>{initials || '?'}</Avatar>
@@ -63,4 +73,9 @@ export default function PatientProfile() {
       )}
     </Box>
   );
+}
+
+export default function PatientProfile() {
+  const { version } = useAuth();
+  return <PatientProfileContent key={version} />;
 }
