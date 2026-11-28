@@ -13,5 +13,6 @@ export const doctorNavigation = [
   { label: 'Dashboard', icon: 'dashboard', path: '/doctor' },
   { label: 'My Patients', icon: 'groups', path: '/doctor/patients' },
   { label: 'Messages', icon: 'chat', path: '/doctor/messages' },
+  { label: 'Profile', icon: 'person', path: '/doctor/profile' },
 ];
 export const adminNavigation = [{ label: 'Dashboard', icon: 'dashboard', path: '/admin' }];

@@ -8,11 +8,11 @@ export default function PatientDetails() {
   const patientId = /^[1-9]\d*$/.test(routeId || '') ? Number(routeId) : NaN;
   const validId = Number.isSafeInteger(patientId) && patientId > 0;
   const { data: patient, isPending, isError, error, refetch, isFetching } = usePatientDetails(patientId);
-  const name = patient?.fullName?.trim() || 'Patient';
+  const name = patient?.fullName?.trim() || '';
   const initials = name.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
   const birthDate = patient?.dateOfBirth ? new Date(patient.dateOfBirth) : null;
   const birthday = birthDate && !Number.isNaN(birthDate.getTime())
-    ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(birthDate) : 'Not provided';
+    ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(birthDate) : null;
   const status = error?.response?.status;
 
   return (
@@ -29,31 +29,31 @@ export default function PatientDetails() {
         <Stack spacing={3}>
           <Paper variant="outlined" sx={{ p: 3, borderRadius: 4 }}>
             <Stack direction="row" spacing={2} alignItems="center">
-              <Avatar src={patient.profilePicture || undefined} alt={name} sx={{ width: 64, height: 64, bgcolor: 'action.selected', color: 'primary.main' }}>{initials}</Avatar>
-              <Typography component="h3" variant="h5" sx={{ overflowWrap: 'anywhere', minWidth: 0 }}>{name}</Typography>
+              <Avatar src={patient.profilePicture || undefined} alt={name || 'Patient'} sx={{ width: 64, height: 64, bgcolor: 'action.selected', color: 'primary.main' }}>{initials || '?'}</Avatar>
+              {name && <Typography component="h3" variant="h5" sx={{ overflowWrap: 'anywhere', minWidth: 0 }}>{name}</Typography>}
             </Stack>
           </Paper>
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 2 }}>
-            {[['Age', patient.age, 'cake'], ['Height', patient.height, 'height'], ['Weight', patient.weight, 'monitor_weight']].map(([label, value, icon]) => (
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 2, '&:empty': { display: 'none' } }}>
+            {[['Age', patient.age, 'cake', 'years'], ['Height', patient.height, 'height', 'cm'], ['Weight', patient.weight, 'monitor_weight', 'kg']].filter(([, value]) => Number.isFinite(value)).map(([label, value, icon, unit]) => (
               <Paper key={label} variant="outlined" sx={{ p: 3, borderRadius: 4 }}>
                 <MaterialIcon name={icon} sx={{ color: 'primary.main' }} />
                 <Typography color="text.secondary" sx={{ mt: 1 }}>{label}</Typography>
-                <Typography variant="h5">{value ?? 'Not provided'}</Typography>
+                <Typography variant="h5"> {`${value} ${unit}`}</Typography>
               </Paper>
             ))}
           </Box>
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 3 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 3, '&:empty': { display: 'none' } }}>
             {[
-              ['Personal Information', [['Full name', patient.fullName], ['Gender', patient.gender === 1 ? 'Male' : patient.gender == null ? 'Not provided' : 'Unknown'], ['Date of birth', birthday], ['City', patient.city]]],
+              ['Personal Information', [['Full name', patient.fullName], ['Gender', patient.gender === 1 ? 'Male' : patient.gender === 0 ? 'Female' : null], ['Date of birth', birthday], ['City', patient.city]]],
               ['Contact Information', [['Email address', patient.email], ['Phone number', patient.phoneNumber]]],
-            ].map(([heading, fields]) => (
+            ].map(([heading, fields]) => [heading, fields.filter(([, value]) => value != null && (typeof value !== 'string' || value.trim() !== ''))]).filter(([, fields]) => fields.length > 0).map(([heading, fields]) => (
               <Paper key={heading} variant="outlined" sx={{ p: 3, borderRadius: 4 }}>
                 <Typography component="h3" variant="h6" sx={{ mb: 2 }}>{heading}</Typography>
                 <Stack component="dl" spacing={2} sx={{ m: 0 }}>
                   {fields.map(([label, value]) => (
                     <Box key={label}>
                       <Typography component="dt" variant="body2" color="text.secondary">{label}</Typography>
-                      <Typography component="dd" sx={{ m: 0, overflowWrap: 'anywhere' }}>{typeof value === 'string' && value.trim() ? value : 'Not provided'}</Typography>
+                      <Typography component="dd" sx={{ m: 0, overflowWrap: 'anywhere' }}>{typeof value === 'boolean' ? String(value) : value}</Typography>
                     </Box>
                   ))}
                 </Stack>
