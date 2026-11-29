@@ -46,7 +46,7 @@ export async function addReading({ readingType, systolic, diastolic, glucoseLeve
   if (readingType === 'glucose' || readingType === 'both') {
     data.glucoseLevel = glucoseLevel;
   }
-  const response = await client.post('/Readings', data);
+  const response = await client.post('/Readings/my', data);
   if (response.data?.success === false) {
     throw new Error('Unable to save your reading. Please try again.');
   }
