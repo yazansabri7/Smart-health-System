@@ -444,6 +444,18 @@ try {
   await send('Runtime.enable');
   await send('Fetch.enable', {patterns:[{urlPattern:'*',requestStage:'Request'}]});
   await send('Emulation.setDeviceMetricsOverride', {width:1440,height:900,deviceScaleFactor:1,mobile:false});
+  await navigate('/login');
+  await evaluate(`import('/src/router.jsx').then(({ default: router }) => router.navigate('/login', { state: { authReason: 'expired' } }))`);
+  await check(`document.body.textContent.includes('Your session has expired. Please sign in again.')`, 'session-expired feedback appears');
+  await delay(3400);
+  await check(`!document.body.textContent.includes('Your session has expired. Please sign in again.')`, 'session-expired feedback automatically dismisses');
+  await evaluate(`document.querySelector('input[type="email"]').focus()`);
+  await send('Input.insertText', { text: 'synthetic' });
+  await check(`!document.body.textContent.includes('Your session has expired. Please sign in again.') && location.pathname === '/login'`, 'dismissed session feedback stays dismissed through rerenders without authenticating');
+  await submit({ status: 400, body: { success: false, message: 'Invalid email or password' } });
+  await check(`!!document.querySelector('[role="alert"]')`, 'login failure feedback appears');
+  await delay(3400);
+  await check(`!document.querySelector('[role="alert"]')`, 'login failure feedback automatically dismisses');
   for(const path of ['/patient','/patient/readings','/doctor','/admin','/admin/private']) {
     await navigate(path);
     await check(`location.pathname === '/login' && !document.querySelector('nav')`, `${path}: direct unauthenticated URL rejected`);

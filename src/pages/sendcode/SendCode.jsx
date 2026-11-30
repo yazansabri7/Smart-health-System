@@ -1,9 +1,9 @@
+import TemporaryAlert from '../../components/layout/TemporaryAlert.jsx';
 
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 
 import {
-  Alert,
   Box,
   Button,
   CircularProgress,
@@ -394,7 +394,7 @@ export default function SendCode() {
 
             {/* Server Error */}
             {serverError && (
-              <Alert
+              <TemporaryAlert key={request.submittedAt}
                 severity="error"
                 onClose={() => setServerError(null)}
                 sx={{
@@ -403,7 +403,7 @@ export default function SendCode() {
                 }}
               >
                 {serverError}
-              </Alert>
+              </TemporaryAlert>
             )}
 
             {success ? (
@@ -447,7 +447,7 @@ export default function SendCode() {
                       />
                     </Box>
 
-                    <Typography
+                    <TemporaryAlert key={request.submittedAt} severity="success"><Typography
                       sx={{
                         fontSize: 17,
                         fontWeight: 700,
@@ -455,7 +455,7 @@ export default function SendCode() {
                       }}
                     >
                       Reset Code Sent!
-                    </Typography>
+                    </Typography></TemporaryAlert>
                   </Box>
 
                   <Typography
