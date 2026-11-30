@@ -25,16 +25,7 @@ import useAuth from "../../auth/useAuth.js";
 
 import { loginSchema } from "../../validations/authSchemas";
 
-const colors = {
-  primary: "#005c55",
-  primaryLight: "#0f766e",
-  background: "#f9f9ff",
-  surface: "#ffffff",
-  field: "#f1f3ff",
-  secondary: "#cee5df",
-  text: "#041b3c",
-  muted: "#3e4947",
-};
+import { authColors as colors } from '../../config/authColors.js';
 
 function MaterialIcon({ name, sx = {} }) {
   return (
@@ -171,7 +162,7 @@ export default function Login() {
       />
 
       {/* Header */}
-      <Box
+      <Box className="auth-legacy-header"
         sx={{
           bgcolor: "rgba(249,249,255,0.95)",
           backdropFilter: "blur(16px)",
@@ -287,67 +278,6 @@ export default function Login() {
             mb: 3,
           }}
         >
-          {/* Centered Icon */}
-          <Box
-            sx={{
-              width: "100%",
-              display: "flex",
-              justifyContent: "center",
-              alignItems: "center",
-              mb: 2,
-            }}
-          >
-            <Box
-              sx={{
-                width: 76,
-                height: 76,
-                borderRadius: "50%",
-                bgcolor: colors.secondary,
-                display: "grid",
-                placeItems: "center",
-                position: "relative",
-              }}
-            >
-              <Box
-                sx={{
-                  width: 55,
-                  height: 55,
-                  borderRadius: "50%",
-                  bgcolor: "#fff",
-                  color: colors.primary,
-                  display: "grid",
-                  placeItems: "center",
-                }}
-              >
-                <MaterialIcon
-                  name="health_and_safety"
-                  sx={{ fontSize: 32 }}
-                />
-              </Box>
-
-              <Box
-                sx={{
-                  position: "absolute",
-                  bottom: -3,
-                  right: -3,
-                  width: 24,
-                  height: 24,
-                  borderRadius: "50%",
-                  bgcolor: colors.primary,
-                  color: "#fff",
-                  border: "2px solid #fff",
-                  display: "grid",
-                  placeItems: "center",
-                }}
-              >
-                <MaterialIcon
-                  name="verified"
-                  sx={{ fontSize: 15 }}
-                />
-              </Box>
-            </Box>
-          </Box>
-
           <Typography
             component="h1"
             sx={{

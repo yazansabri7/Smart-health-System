@@ -118,13 +118,13 @@ function MedicationsContent({ version }) {
   return (
     <Box>
       <Typography variant="overline" color="text.secondary">Patient workspace</Typography>
-      <Typography component="h2" variant="h4" sx={{ fontWeight: 750, mt: 0.5, mb: 1, fontSize: { xs: 26, sm: 32 } }}>
+      <Typography component="h2" variant="h4" sx={{ fontWeight: 750, mt: 0.5, mb: 1, fontSize: { xs: 24, sm: 28 } }}>
         Medications
       </Typography>
       <Typography color="text.secondary" sx={{ mb: 3 }}>
         Enter the medication name, dosage, and frequency from your existing prescription or medication instructions.
       </Typography>
-      <Paper variant="outlined" sx={{ p: { xs: 3, md: 4 }, borderRadius: 4, maxWidth: 760 }}>
+      <Paper variant="outlined" sx={{ p: { xs: 3, md: 4 }, borderRadius: 3, maxWidth: 760 }}>
         <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 3 }}>
           <Box sx={{ display: 'inline-flex', p: 1.5, borderRadius: 3, bgcolor: 'action.selected', color: 'primary.main' }}>
             <MaterialIcon name="medication" />
@@ -133,7 +133,7 @@ function MedicationsContent({ version }) {
         </Stack>
         <MedicationForm key={version} />
       </Paper>
-      <Paper variant="outlined" sx={{ mt: 3, p: { xs: 3, md: 4 }, borderRadius: 4, maxWidth: 760 }}>
+      <Paper variant="outlined" sx={{ mt: 3, p: { xs: 3, md: 4 }, borderRadius: 3, maxWidth: 760 }}>
         <Typography component="h3" variant="h6" sx={{ mb: 3 }}>My medications</Typography>
         {updateRequest.isSuccess && <Alert severity="success" sx={{ mb: 3 }}>Your medication has been updated successfully.</Alert>}
         {deleteRequest.isSuccess && <Alert severity="success" sx={{ mb: 3 }}>Your medication has been deleted successfully.</Alert>}
@@ -175,7 +175,7 @@ function MedicationsContent({ version }) {
       </Paper>
       <Dialog open={editingMedication !== null} onClose={handleEditClose} disableEscapeKeyDown={savingPending}
         fullWidth maxWidth="sm" aria-labelledby="edit-medication-title"
-        slotProps={{ paper: { sx: { borderRadius: 4 } } }}>
+        slotProps={{ paper: { sx: { borderRadius: 3 } } }}>
         <Box component="form" noValidate onSubmit={event => handleSubmit(handleUpdate)(event)} aria-busy={savingPending}>
           <DialogTitle id="edit-medication-title">Edit medication</DialogTitle>
           <DialogContent>
@@ -206,7 +206,7 @@ function MedicationsContent({ version }) {
       </Dialog>
       <Dialog open={selectedMedication !== null} onClose={handleClose} disableEscapeKeyDown={deleteRequest.isPending}
         fullWidth maxWidth="sm" aria-labelledby="delete-medication-title" aria-describedby="delete-medication-description"
-        slotProps={{ paper: { sx: { borderRadius: 4 } } }}>
+        slotProps={{ paper: { sx: { borderRadius: 3 } } }}>
         <DialogTitle id="delete-medication-title">Delete medication</DialogTitle>
         <DialogContent aria-busy={deleteRequest.isPending}>
           {deleteRequest.isError && (

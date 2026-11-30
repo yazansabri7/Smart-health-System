@@ -52,16 +52,7 @@ function MaterialIcon({ name, sx = {} }) {
   );
 }
 
-const colors = {
-  primary: "#005c55",
-  primaryLight: "#0f766e",
-  background: "#f9f9ff",
-  field: "#f1f3ff",
-  surface: "#ffffff",
-  text: "#041b3c",
-  muted: "#3e4947",
-  secondary: "#cee5df",
-};
+import { authColors as colors } from '../../config/authColors.js';
 
 const fieldSx = {
   "& .MuiOutlinedInput-root": {
@@ -289,7 +280,7 @@ export default function Register() {
       />
 
       {/* Header */}
-      <Box
+      <Box className="auth-legacy-header"
         sx={{
           bgcolor: "rgba(249,249,255,.92)",
           backdropFilter: "blur(16px)",

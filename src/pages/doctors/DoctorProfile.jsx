@@ -40,7 +40,7 @@ function DoctorProfileContent() {
             onClick={() => { setUpdated(false); setEditing(true); }}>Edit Profile</Button>
           {editing && <EditDoctorProfileDialog profile={profile} onClose={() => setEditing(false)}
             onUpdated={() => { setEditing(false); setUpdated(true); }} />}
-          <Paper variant="outlined" sx={{ p: 3, borderRadius: 4 }}>
+          <Paper variant="outlined" sx={{ p: { xs: 3, md: 4 }, borderRadius: 3, borderTop: 4, borderTopColor: 'primary.main', backgroundImage: theme => `linear-gradient(110deg, ${theme.palette.action.selected}, ${theme.palette.background.paper})` }}>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ sm: 'center' }}>
               <ProfilePictureControls picture={profile.profilePicture} name={name} initials={initials} onUpdated={() => setPictureUpdated(true)} />
               <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
@@ -52,13 +52,13 @@ function DoctorProfileContent() {
           </Paper>
           <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 2, '&:empty': { display: 'none' } }}>
             {[['Active Patients', validActive ? active : null], ['Max Patients', validMaximum ? maximum : null], ['Remaining Capacity', remaining]].filter(([, value]) => value !== null).map(([label, value]) => (
-              <Paper key={label} variant="outlined" sx={{ p: 3, borderRadius: 4 }}>
+              <Paper key={label} variant="outlined" sx={{ p: 3, borderRadius: 3 }}>
                 <Typography color="text.secondary">{label}</Typography>
                 <Typography variant="h4" sx={{ mt: 1 }}>{value}</Typography>
               </Paper>
             ))}
           </Box>
-          {percentage !== null && <Paper variant="outlined" sx={{ p: 3, borderRadius: 4 }}>
+          {percentage !== null && <Paper variant="outlined" sx={{ p: 3, borderRadius: 3 }}>
             <Typography sx={{ mb: 2 }}>Patient capacity usage</Typography>
             <LinearProgress variant="determinate" value={percentage} aria-label="Patient capacity usage" sx={{ height: 8, borderRadius: 3 }} />
           </Paper>}
@@ -67,7 +67,7 @@ function DoctorProfileContent() {
               ['Personal Information', [['Full Name', profile.fullName], ['Username', profile.userName], ['Specialization', profile.specialization], ['Gender', profile.gender === 1 ? 'Male' : profile.gender === 0 ? 'Female' : null], ['Date of Birth', birthday], ['City', profile.city]]],
               ['Contact Information', [['Email', profile.email], ['Phone Number', profile.phoneNumber]]],
             ].map(([heading, fields]) => [heading, fields.filter(([, value]) => value != null && (typeof value !== 'string' || value.trim() !== ''))]).filter(([, fields]) => fields.length > 0).map(([heading, fields]) => (
-              <Paper key={heading} variant="outlined" sx={{ p: 3, borderRadius: 4 }}>
+              <Paper key={heading} variant="outlined" sx={{ p: 3, borderRadius: 3 }}>
                 <Typography component="h3" variant="h6" sx={{ mb: 2 }}>{heading}</Typography>
                 <Stack component="dl" spacing={2} sx={{ m: 0 }}>
                   {fields.map(([label, value]) => (

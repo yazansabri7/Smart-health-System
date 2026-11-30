@@ -29,7 +29,7 @@ export default function ReadingHistory({ query }) {
 
   return (
     <Paper component="section" aria-labelledby="reading-history-title" variant="outlined"
-      sx={{ mt: 3, p: { xs: 3, md: 4 }, borderRadius: 4, maxWidth: 760 }}>
+      sx={{ mt: 3, p: { xs: 3, md: 4 }, borderRadius: 3, maxWidth: 760 }}>
       <Typography id="reading-history-title" component="h3" variant="h6" sx={{ mb: 3 }}>Reading History</Typography>
       {query.isPending ? (
         <Stack direction="row" spacing={1.5} alignItems="center" role="status">

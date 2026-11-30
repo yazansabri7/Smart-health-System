@@ -41,7 +41,7 @@ function PatientProfileContent() {
             onClick={() => { setUpdated(false); setEditingProfile(profile); }}>Edit Profile</Button>
           {editingProfile && <EditPatientProfileDialog profile={editingProfile} onClose={() => setEditingProfile(null)}
             onUpdated={() => { setEditingProfile(null); setUpdated(true); }} />}
-          <Paper variant="outlined" sx={{ p: 3, borderRadius: 4 }}>
+          <Paper variant="outlined" sx={{ p: { xs: 3, md: 4 }, borderRadius: 3, borderTop: 4, borderTopColor: 'primary.main', backgroundImage: theme => `linear-gradient(110deg, ${theme.palette.action.selected}, ${theme.palette.background.paper})` }}>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ sm: 'center' }}>
               <ProfilePictureControls role="Patient" picture={profile.profilePicture} name={name} initials={initials}
                 onUpdated={() => setPictureUpdated(true)} />
@@ -53,14 +53,14 @@ function PatientProfileContent() {
           </Paper>
           {health.length > 0 && <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 2 }}>
             {health.map(([label, value, unit, icon]) => (
-              <Paper key={label} variant="outlined" sx={{ p: 3, borderRadius: 4 }}>
+              <Paper key={label} variant="outlined" sx={{ p: 3, borderRadius: 3 }}>
                 <MaterialIcon name={icon} sx={{ color: 'primary.main' }} />
                 <Typography color="text.secondary" sx={{ mt: 1 }}>{label}</Typography>
                 <Typography variant="h5">{value} {unit}</Typography>
               </Paper>
             ))}
           </Box>}
-          {fields.length > 0 && <Paper variant="outlined" sx={{ p: 3, borderRadius: 4 }}>
+          {fields.length > 0 && <Paper variant="outlined" sx={{ p: 3, borderRadius: 3 }}>
             <Typography component="h3" variant="h6" sx={{ mb: 2 }}>Personal Information</Typography>
             <Box component="dl" sx={{ m: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 3 }}>
               {fields.map(([label, value, icon]) => (

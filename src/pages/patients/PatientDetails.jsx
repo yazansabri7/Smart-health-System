@@ -27,7 +27,7 @@ export default function PatientDetails() {
         </Alert>
       ) : (
         <Stack spacing={3}>
-          <Paper variant="outlined" sx={{ p: 3, borderRadius: 4 }}>
+          <Paper variant="outlined" sx={{ p: 3, borderRadius: 3 }}>
             <Stack direction="row" spacing={2} alignItems="center">
               <Avatar src={patient.profilePicture || undefined} alt={name || 'Patient'} sx={{ width: 64, height: 64, bgcolor: 'action.selected', color: 'primary.main' }}>{initials || '?'}</Avatar>
               {name && <Typography component="h3" variant="h5" sx={{ overflowWrap: 'anywhere', minWidth: 0 }}>{name}</Typography>}
@@ -35,7 +35,7 @@ export default function PatientDetails() {
           </Paper>
           <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 2, '&:empty': { display: 'none' } }}>
             {[['Age', patient.age, 'cake', 'years'], ['Height', patient.height, 'height', 'cm'], ['Weight', patient.weight, 'monitor_weight', 'kg']].filter(([, value]) => Number.isFinite(value)).map(([label, value, icon, unit]) => (
-              <Paper key={label} variant="outlined" sx={{ p: 3, borderRadius: 4 }}>
+              <Paper key={label} variant="outlined" sx={{ p: 3, borderRadius: 3 }}>
                 <MaterialIcon name={icon} sx={{ color: 'primary.main' }} />
                 <Typography color="text.secondary" sx={{ mt: 1 }}>{label}</Typography>
                 <Typography variant="h5"> {`${value} ${unit}`}</Typography>
@@ -47,7 +47,7 @@ export default function PatientDetails() {
               ['Personal Information', [['Full name', patient.fullName], ['Gender', patient.gender === 1 ? 'Male' : patient.gender === 0 ? 'Female' : null], ['Date of birth', birthday], ['City', patient.city]]],
               ['Contact Information', [['Email address', patient.email], ['Phone number', patient.phoneNumber]]],
             ].map(([heading, fields]) => [heading, fields.filter(([, value]) => value != null && (typeof value !== 'string' || value.trim() !== ''))]).filter(([, fields]) => fields.length > 0).map(([heading, fields]) => (
-              <Paper key={heading} variant="outlined" sx={{ p: 3, borderRadius: 4 }}>
+              <Paper key={heading} variant="outlined" sx={{ p: 3, borderRadius: 3 }}>
                 <Typography component="h3" variant="h6" sx={{ mb: 2 }}>{heading}</Typography>
                 <Stack component="dl" spacing={2} sx={{ m: 0 }}>
                   {fields.map(([label, value]) => (

@@ -81,7 +81,7 @@ export default function Navbar({
       position="sticky"
       elevation={0}
       color="inherit"
-      sx={{ top: 0, borderBottom: 1, borderColor: 'divider', bgcolor: 'background.paper' }}
+      sx={{ top: 0, borderBottom: 1, borderColor: 'divider', bgcolor: 'background.paper', boxShadow: '0 1px 8px rgba(15,23,42,0.025)' }}
     >
       <Toolbar sx={{ gap: { xs: 0.5, sm: 1.5 }, minHeight: '72px !important', px: { xs: 1, sm: 3 } }}>
         <IconButton aria-label="Toggle sidebar" aria-expanded={sidebarExpanded} onClick={onToggleSidebar}>

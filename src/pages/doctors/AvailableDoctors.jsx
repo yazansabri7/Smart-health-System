@@ -1,5 +1,6 @@
 import { useRef } from 'react';
-import { Alert, Avatar, Box, Button, Chip, CircularProgress, Paper, Stack, Typography } from '@mui/material';
+import { Alert, Avatar, Box, Button, Chip, CircularProgress, Paper, Skeleton, Stack, Typography } from '@mui/material';
+import CareIllustration from '../../components/layout/CareIllustration.jsx';
 import MaterialIcon from '../../components/layout/MaterialIcon';
 import useAvailableDoctors from '../../hooks/useAvailableDoctors.js';
 import useAddDoctor from '../../hooks/useAddDoctor.js';
@@ -26,45 +27,45 @@ function AvailableDoctorsContent() {
   return (
     <Box>
       <Typography variant="overline" color="text.secondary">Patient workspace</Typography>
-      <Typography component="h2" variant="h4" sx={{ fontWeight: 750, mt: 0.5, mb: 1, fontSize: { xs: 26, sm: 32 } }}>
+      <Typography component="h2" variant="h4" sx={{ fontWeight: 750, mt: 0.5, mb: 1, fontSize: { xs: 24, sm: 28 } }}>
         Available Doctors
       </Typography>
       <Typography color="text.secondary" sx={{ mb: 3 }}>Choose a doctor to add to your care team.</Typography>
-      <Paper variant="outlined" sx={{ p: { xs: 3, md: 4 }, borderRadius: 4 }}>
+      <Box>
         <Stack spacing={3}>
           {request.isSuccess && <Alert severity="success">Doctor added successfully.</Alert>}
           {request.isError && <Alert severity="error">
             {typeof backendMessage === 'string' && backendMessage.trim() ? backendMessage : 'Failed to add doctor. Please try again.'}
           </Alert>}
-          {isPending ? <CircularProgress size={24} aria-label="Loading available doctors" /> : isError ? (
+          {isPending ? <Box aria-label="Loading available doctors" sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: 2 }}>{[1,2,3].map(row => <Skeleton key={row} variant="rounded" height={240} />)}</Box> : isError ? (
             <Alert severity="error" action={<Button color="inherit" disabled={isFetching} onClick={() => refetch()}>Try again</Button>}>
               {error?.response?.data?.message || error?.message || 'Unable to load available doctors.'}
             </Alert>
           ) : doctors.length === 0 ? (
-            <Typography color="text.secondary">No doctors available yet.</Typography>
-          ) : doctors.map(doctor => (
-            <Stack key={doctor.id} direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ sm: 'center' }}>
+            <Stack alignItems="center" sx={{ py: 4, color: 'primary.main' }}><CareIllustration sx={{ maxWidth: 240 }} /><Typography color="text.secondary">No doctors available yet.</Typography></Stack>
+          ) : <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: 2 }}>{doctors.map(doctor => (
+            <Stack component={Paper} variant="outlined" key={doctor.id} spacing={2} sx={{ p: 3, borderRadius: 3 }}>
               <Avatar src={doctor.profileImage || undefined} alt={doctor.doctorName || 'Doctor'}
-                sx={{ bgcolor: 'action.selected', color: 'primary.main', width: 48, height: 48 }}>
+                sx={{ bgcolor: 'action.selected', color: 'primary.main', width: 64, height: 64 }}>
                 <MaterialIcon name="medical_services" />
               </Avatar>
               <Box sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
                 <Typography component="h3" variant="h6">{doctor.doctorName || 'Doctor'}</Typography>
                 {doctor.specialization && <Typography color="text.secondary">{doctor.specialization}</Typography>}
                 <Chip size="small" variant="outlined" sx={{ mt: 1 }}
-                  label={doctor.isAvailable === true ? 'Available' : doctor.isAvailable === false ? 'Unavailable' : 'Availability not provided'} />
+                  label={doctor.isAvailable === true ? 'Available to add' : doctor.isAvailable === false ? 'Unavailable' : 'Availability not provided'} />
               </Box>
               <Button variant="contained" disabled={request.isPending || doctor.isAvailable !== true}
                 aria-label={`Add doctor ${doctor.doctorName || ''}`}
                 onClick={() => handleAddDoctor(doctor.id)}
-                startIcon={request.isPending && request.variables === doctor.id ? <CircularProgress size={18} color="inherit" /> : <MaterialIcon name="add" />}
+                startIcon={request.isPending && request.variables === doctor.id ? <CircularProgress size={18} color="inherit" /> : <MaterialIcon name="person_add" />}
                 sx={{ borderRadius: 3, minHeight: 44 }}>
                 {request.isPending && request.variables === doctor.id ? 'Adding...' : 'Add Doctor'}
               </Button>
             </Stack>
-          ))}
+          ))}</Box>}
         </Stack>
-      </Paper>
+      </Box>
     </Box>
   );
 }

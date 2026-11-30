@@ -1,0 +1,1 @@
+export const authColors = { primary: '#0f766e', primaryLight: '#0d9488', background: '#f8fafc', surface: '#ffffff', field: '#f1f5f9', secondary: '#ccfbf1', text: '#0f172a', muted: '#475569', error: '#dc2626' };
