@@ -1,5 +1,6 @@
+import TemporaryAlert from '../../components/layout/TemporaryAlert.jsx';
 import { useRef } from 'react';
-import { Alert, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle } from '@mui/material';
+import { Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle } from '@mui/material';
 import useDeleteReading from '../../hooks/useDeleteReading.js';
 
 export default function DeleteReadingDialog({ readingId, onClose, onDeleted }) {
@@ -34,7 +35,7 @@ export default function DeleteReadingDialog({ readingId, onClose, onDeleted }) {
       slotProps={{ paper: { sx: { borderRadius: 4 } } }}>
       <DialogTitle id="delete-reading-title">Delete reading</DialogTitle>
       <DialogContent aria-busy={request.isPending}>
-        {request.isError && <Alert severity="error" sx={{ mb: 2 }}>{errorMessage}</Alert>}
+        {request.isError && <TemporaryAlert key={request.submittedAt} severity="error" sx={{ mb: 2 }}>{errorMessage}</TemporaryAlert>}
         <DialogContentText id="delete-reading-description">
           Are you sure you want to delete this reading? This action cannot be undone.
         </DialogContentText>

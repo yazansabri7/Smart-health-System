@@ -1,3 +1,4 @@
+import TemporaryAlert from '../../components/layout/TemporaryAlert.jsx';
 import { Alert, Box, Button, Chip, CircularProgress, Paper, Stack, Typography } from '@mui/material';
 import ProfilePictureControls from '../doctors/ProfilePictureControls.jsx';
 import MaterialIcon from '../../components/layout/MaterialIcon';
@@ -35,16 +36,16 @@ function PatientProfileContent() {
         </Alert>
       ) : (
         <Stack spacing={3}>
-          {updated && <Alert severity="success">Patient profile updated successfully.</Alert>}
-          {pictureUpdated && <Alert severity="success">Profile picture updated successfully.</Alert>}
+          {updated && <TemporaryAlert key={updated} onClose={() => setUpdated(false)} severity="success">Patient profile updated successfully.</TemporaryAlert>}
+          {pictureUpdated && <TemporaryAlert key={pictureUpdated} onClose={() => setPictureUpdated(false)} severity="success">Profile picture updated successfully.</TemporaryAlert>}
           <Button variant="outlined" startIcon={<MaterialIcon name="edit" />} sx={{ alignSelf: 'flex-start', borderRadius: 3 }}
             onClick={() => { setUpdated(false); setEditingProfile(profile); }}>Edit Profile</Button>
           {editingProfile && <EditPatientProfileDialog profile={editingProfile} onClose={() => setEditingProfile(null)}
-            onUpdated={() => { setEditingProfile(null); setUpdated(true); }} />}
+            onUpdated={() => { setEditingProfile(null); setUpdated(Date.now()); }} />}
           <Paper variant="outlined" sx={{ p: { xs: 3, md: 4 }, borderRadius: 3, borderTop: 4, borderTopColor: 'primary.main', backgroundImage: theme => `linear-gradient(110deg, ${theme.palette.action.selected}, ${theme.palette.background.paper})` }}>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ sm: 'center' }}>
               <ProfilePictureControls role="Patient" picture={profile.profilePicture} name={name} initials={initials}
-                onUpdated={() => setPictureUpdated(true)} />
+                onUpdated={() => setPictureUpdated(Date.now())} />
               <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
                 {name && <Typography component="h3" variant="h5">{name}</Typography>}
                 <Chip label="Patient" size="small" variant="outlined" sx={{ mt: 1 }} />

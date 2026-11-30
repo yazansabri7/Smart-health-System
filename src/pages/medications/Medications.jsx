@@ -1,3 +1,4 @@
+import TemporaryAlert from '../../components/layout/TemporaryAlert.jsx';
 import { useRef, useState } from 'react';
 import { Alert, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Paper, Stack, TextField, Typography } from '@mui/material';
 import { useForm } from 'react-hook-form';
@@ -37,11 +38,11 @@ function MedicationForm() {
 
   return (
     <Stack component="form" noValidate onSubmit={event => handleSubmit(handleAddMedication)(event)} spacing={3} aria-busy={pending}>
-      {request.isSuccess && <Alert severity="success">Your medication has been saved successfully.</Alert>}
+      {request.isSuccess && <TemporaryAlert key={request.submittedAt} severity="success">Your medication has been saved successfully.</TemporaryAlert>}
       {request.isError && (
-        <Alert severity="error">
+        <TemporaryAlert key={request.submittedAt} severity="error">
           {request.error?.response?.data?.message || request.error?.message || 'Unable to save your medication. Please try again.'}
-        </Alert>
+        </TemporaryAlert>
       )}
       <TextField {...register('name')} label="Medication Name" required fullWidth disabled={pending}
         error={!!errors.name} helperText={errors.name?.message}
@@ -135,8 +136,8 @@ function MedicationsContent({ version }) {
       </Paper>
       <Paper variant="outlined" sx={{ mt: 3, p: { xs: 3, md: 4 }, borderRadius: 3, maxWidth: 760 }}>
         <Typography component="h3" variant="h6" sx={{ mb: 3 }}>My medications</Typography>
-        {updateRequest.isSuccess && <Alert severity="success" sx={{ mb: 3 }}>Your medication has been updated successfully.</Alert>}
-        {deleteRequest.isSuccess && <Alert severity="success" sx={{ mb: 3 }}>Your medication has been deleted successfully.</Alert>}
+        {updateRequest.isSuccess && <TemporaryAlert key={updateRequest.submittedAt} severity="success" sx={{ mb: 3 }}>Your medication has been updated successfully.</TemporaryAlert>}
+        {deleteRequest.isSuccess && <TemporaryAlert key={deleteRequest.submittedAt} severity="success" sx={{ mb: 3 }}>Your medication has been deleted successfully.</TemporaryAlert>}
         {isPending ? (
           <CircularProgress size={24} aria-label="Loading medications" />
         ) : isError ? (
@@ -180,9 +181,9 @@ function MedicationsContent({ version }) {
           <DialogTitle id="edit-medication-title">Edit medication</DialogTitle>
           <DialogContent>
             <Stack spacing={3} sx={{ pt: 1 }}>
-              {updateRequest.isError && <Alert severity="error">
+              {updateRequest.isError && <TemporaryAlert key={updateRequest.submittedAt} severity="error">
                 {typeof updateMessage === 'string' && updateMessage.trim() ? updateMessage : 'Failed to update medication. Please try again.'}
-              </Alert>}
+              </TemporaryAlert>}
               <TextField {...register('name')} label="Medication Name" required fullWidth disabled={savingPending}
                 error={!!errors.name} helperText={errors.name?.message}
                 sx={{ '& .MuiOutlinedInput-root': { borderRadius: 3 } }} />
@@ -210,10 +211,10 @@ function MedicationsContent({ version }) {
         <DialogTitle id="delete-medication-title">Delete medication</DialogTitle>
         <DialogContent aria-busy={deleteRequest.isPending}>
           {deleteRequest.isError && (
-            <Alert severity="error" sx={{ mb: 2 }}>
+            <TemporaryAlert key={deleteRequest.submittedAt} severity="error" sx={{ mb: 2 }}>
               {typeof backendMessage === 'string' && backendMessage.trim()
                 ? backendMessage : 'Unable to delete your medication. Please try again.'}
-            </Alert>
+            </TemporaryAlert>
           )}
           <DialogContentText id="delete-medication-description">
             Are you sure you want to delete this medication?

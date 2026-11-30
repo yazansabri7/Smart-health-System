@@ -1,3 +1,4 @@
+import TemporaryAlert from '../../components/layout/TemporaryAlert.jsx';
 import { useRef } from 'react';
 import { Alert, Avatar, Box, Button, Chip, CircularProgress, Paper, Skeleton, Stack, Typography } from '@mui/material';
 import CareIllustration from '../../components/layout/CareIllustration.jsx';
@@ -5,15 +6,21 @@ import MaterialIcon from '../../components/layout/MaterialIcon';
 import useAvailableDoctors from '../../hooks/useAvailableDoctors.js';
 import useAddDoctor from '../../hooks/useAddDoctor.js';
 import useAuth from '../../auth/useAuth.js';
+import useChats from '../../hooks/useChats.js';
 
 function AvailableDoctorsContent() {
   const { data: doctors = [], isPending, isError, error, refetch, isFetching } = useAvailableDoctors();
   const request = useAddDoctor();
+  const connections = useChats('Patient');
+  // Current contract: every active connection has a chat, even without messages.
+  // Revisit this source if disconnection or historical chats are introduced.
+  const connectedDoctorIds = new Set((connections.data || []).map(chat => chat.doctorId));
+  const connectionStateReady = connections.isSuccess && !connections.isFetching;
   const adding = useRef(false);
   const backendMessage = request.error?.response?.data?.message || request.error?.message;
 
   async function handleAddDoctor(doctorId) {
-    if (adding.current) return;
+    if (adding.current || !connectionStateReady || connectedDoctorIds.has(doctorId)) return;
     adding.current = true;
     try {
       await request.mutateAsync(doctorId);
@@ -33,10 +40,14 @@ function AvailableDoctorsContent() {
       <Typography color="text.secondary" sx={{ mb: 3 }}>Choose a doctor to add to your care team.</Typography>
       <Box>
         <Stack spacing={3}>
-          {request.isSuccess && <Alert severity="success">Doctor added successfully.</Alert>}
-          {request.isError && <Alert severity="error">
+          {connections.isError && <Alert severity="error" action={
+            <Button color="inherit" disabled={connections.isFetching} onClick={() => connections.refetch()}>Try again</Button>
+          }>Unable to check doctor connections. Please try again.</Alert>}
+          {connections.isPending && <Typography role="status" color="text.secondary">Checking your doctor connections...</Typography>}
+          {request.isSuccess && <TemporaryAlert key={request.submittedAt} severity="success">Doctor added successfully.</TemporaryAlert>}
+          {request.isError && <TemporaryAlert key={request.submittedAt} severity="error">
             {typeof backendMessage === 'string' && backendMessage.trim() ? backendMessage : 'Failed to add doctor. Please try again.'}
-          </Alert>}
+          </TemporaryAlert>}
           {isPending ? <Box aria-label="Loading available doctors" sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: 2 }}>{[1,2,3].map(row => <Skeleton key={row} variant="rounded" height={240} />)}</Box> : isError ? (
             <Alert severity="error" action={<Button color="inherit" disabled={isFetching} onClick={() => refetch()}>Try again</Button>}>
               {error?.response?.data?.message || error?.message || 'Unable to load available doctors.'}
@@ -52,15 +63,15 @@ function AvailableDoctorsContent() {
               <Box sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
                 <Typography component="h3" variant="h6">{doctor.doctorName || 'Doctor'}</Typography>
                 {doctor.specialization && <Typography color="text.secondary">{doctor.specialization}</Typography>}
-                <Chip size="small" variant="outlined" sx={{ mt: 1 }}
-                  label={doctor.isAvailable === true ? 'Available to add' : doctor.isAvailable === false ? 'Unavailable' : 'Availability not provided'} />
+                <Chip size="small" variant="outlined" sx={{ mt: 1 }} color={connectedDoctorIds.has(doctor.id) ? 'success' : 'default'}
+                  label={connectedDoctorIds.has(doctor.id) ? 'Connected' : !connectionStateReady ? 'Connection status unavailable' : doctor.isAvailable === true ? 'Available to add' : doctor.isAvailable === false ? 'Unavailable' : 'Availability not provided'} />
               </Box>
-              <Button variant="contained" disabled={request.isPending || doctor.isAvailable !== true}
+              <Button variant={connectedDoctorIds.has(doctor.id) ? 'outlined' : 'contained'} disabled={request.isPending || !connectionStateReady || connectedDoctorIds.has(doctor.id) || doctor.isAvailable !== true}
                 aria-label={`Add doctor ${doctor.doctorName || ''}`}
                 onClick={() => handleAddDoctor(doctor.id)}
-                startIcon={request.isPending && request.variables === doctor.id ? <CircularProgress size={18} color="inherit" /> : <MaterialIcon name="person_add" />}
+                startIcon={connectedDoctorIds.has(doctor.id) ? <MaterialIcon name="check" /> : request.isPending && request.variables === doctor.id ? <CircularProgress size={18} color="inherit" /> : <MaterialIcon name="person_add" />}
                 sx={{ borderRadius: 3, minHeight: 44 }}>
-                {request.isPending && request.variables === doctor.id ? 'Adding...' : 'Add Doctor'}
+                {connectedDoctorIds.has(doctor.id) ? 'Already Connected' : request.isPending && request.variables === doctor.id ? 'Adding...' : 'Add Doctor'}
               </Button>
             </Stack>
           ))}</Box>}

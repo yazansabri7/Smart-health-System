@@ -1,3 +1,4 @@
+import { FEEDBACK_DURATION } from '../../components/layout/TemporaryAlert.jsx';
 import { useState } from 'react';
 import { Alert, Box, Button, CircularProgress, Divider, Paper, Snackbar, Stack, Typography } from '@mui/material';
 import EditReadingDialog from './EditReadingDialog.jsx';
@@ -101,10 +102,10 @@ export default function ReadingHistory({ query }) {
         <DeleteReadingDialog key={readingToDelete} readingId={readingToDelete}
           onClose={() => setReadingToDelete(null)} onDeleted={handleDeleted} />
       )}
-      <Snackbar open={deleteSuccess} autoHideDuration={6000} onClose={() => setDeleteSuccess(false)}>
+      <Snackbar open={deleteSuccess} autoHideDuration={FEEDBACK_DURATION} onClose={() => setDeleteSuccess(false)}>
         <Alert severity="success" onClose={() => setDeleteSuccess(false)}>Your reading has been deleted successfully.</Alert>
       </Snackbar>
-      <Snackbar open={updateSuccess} autoHideDuration={6000} onClose={() => setUpdateSuccess(false)}>
+      <Snackbar open={updateSuccess} autoHideDuration={FEEDBACK_DURATION} onClose={() => setUpdateSuccess(false)}>
         <Alert severity="success" onClose={() => setUpdateSuccess(false)}>Your reading has been updated successfully.</Alert>
       </Snackbar>
     </Paper>

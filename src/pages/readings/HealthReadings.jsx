@@ -1,4 +1,5 @@
-import { Alert, Box, Button, CircularProgress, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
+import TemporaryAlert from '../../components/layout/TemporaryAlert.jsx';
+import { Box, Button, CircularProgress, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import MaterialIcon from '../../components/layout/MaterialIcon';
@@ -54,13 +55,13 @@ export default function HealthReadings() {
           <Typography component="h3" variant="h6">Add a reading</Typography>
         </Stack>
         <Stack component="form" noValidate onSubmit={handleSubmit(handleAddReading)} spacing={3} aria-busy={pending}>
-          {request.isSuccess && <Alert severity="success">Your reading has been saved successfully.</Alert>}
+          {request.isSuccess && <TemporaryAlert key={request.submittedAt} severity="success">Your reading has been saved successfully.</TemporaryAlert>}
           {request.isError && (
-            <Alert severity="error" role="alert">
+            <TemporaryAlert key={request.submittedAt} severity="error" role="alert">
               {request.error?.response
                 ? 'Unable to save your reading. Please check your entries and try again.'
                 : 'Unable to save your reading. Please try again or check your connection.'}
-            </Alert>
+            </TemporaryAlert>
           )}
           <Controller
             name="readingType"

@@ -1,3 +1,4 @@
+import TemporaryAlert from '../../components/layout/TemporaryAlert.jsx';
 import { Fragment, useEffect, useRef } from 'react';
 import { Alert, Avatar, Box, Button, CircularProgress, IconButton, Stack, TextField, Typography } from '@mui/material';
 import { useForm, useWatch } from 'react-hook-form';
@@ -104,7 +105,7 @@ export default function ChatConversation({ chat, title, role = 'Patient', status
           </Stack>
         )}
       </Box>
-      {send.isError && <Alert severity="error">{send.error.message}</Alert>}
+      {send.isError && <TemporaryAlert key={send.submittedAt} severity="error">{send.error.message}</TemporaryAlert>}
       {readError && <Typography variant="caption" color="text.secondary" role="status">{readError}</Typography>}
       <Stack component="form" noValidate onSubmit={event => handleSubmit(handleSend)(event)} direction="row" spacing={1.5} alignItems="flex-end" sx={{ p: 2, borderTop: 1, borderColor: 'divider', flexShrink: 0 }}>
         <TextField label="Message" {...register('content')} error={!!errors.content} helperText={errors.content?.message}
