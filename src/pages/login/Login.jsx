@@ -1,9 +1,9 @@
+import TemporaryAlert from '../../components/layout/TemporaryAlert.jsx';
 
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 
 import {
-  Alert,
   Box,
   Button,
   CircularProgress,
@@ -95,7 +95,9 @@ export default function Login() {
 
   const navigate = useNavigate();
   const location = useLocation();
-  const { reason } = useAuth();
+  const { reason, version } = useAuth();
+  const [dismissedSession, setDismissedSession] = useState(null);
+  const sessionEvent = version + ':' + location.key;
   const sessionMessage = AUTH_MESSAGES[reason || location.state?.authReason];
 
   const {
@@ -302,8 +304,9 @@ export default function Login() {
         </Box>
 
         {/* Server Error */}
-        {!isSubmitting && (serverError || sessionMessage) && (
-          <Alert
+        {!isSubmitting && (serverError || (sessionMessage && dismissedSession !== sessionEvent)) && (
+          <TemporaryAlert key={request.submittedAt || sessionEvent}
+            onClose={() => { setServerError(null); setDismissedSession(sessionEvent); }}
             severity={alertSeverity}
             sx={{
               mb: 2,
@@ -311,7 +314,7 @@ export default function Login() {
             }}
           >
             {serverError || sessionMessage}
-          </Alert>
+          </TemporaryAlert>
         )}
 
         {/* Login Form */}

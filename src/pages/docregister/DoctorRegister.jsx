@@ -1,8 +1,8 @@
+import TemporaryAlert from '../../components/layout/TemporaryAlert.jsx';
 
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import {
-  Alert,
   Box,
   Button,
   Chip,
@@ -520,12 +520,12 @@ export default function DoctorRegister() {
         </Stack>
 
         {serverError && (
-          <Alert
+          <TemporaryAlert key={request.submittedAt}
             severity="error"
             sx={{ mb: 2, borderRadius: 3 }}
           >
             {serverError}
-          </Alert>
+          </TemporaryAlert>
         )}
 
         <Box
@@ -1180,7 +1180,7 @@ export default function DoctorRegister() {
             />
           </Box>
 
-          <Typography
+          <TemporaryAlert key={request.submittedAt} severity="success"><Typography
             sx={{
               fontSize: 23,
               fontWeight: 800,
@@ -1202,7 +1202,7 @@ export default function DoctorRegister() {
             Your doctor account has been created
             successfully. Please check your email
             for any required account activation steps.
-          </Typography>
+          </Typography></TemporaryAlert>
 
           <Box
             sx={{

@@ -1,8 +1,8 @@
+import TemporaryAlert from '../../components/layout/TemporaryAlert.jsx';
 
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import {
-  Alert,
   Box,
   Button,
   Container,
@@ -351,9 +351,9 @@ export default function Register() {
       <Container maxWidth="md" sx={{ mt: 3 }}>
         {/* Server Error */}
         {serverError && (
-          <Alert severity="error" sx={{ mb: 3, borderRadius: 3 }}>
+          <TemporaryAlert key={request.submittedAt} onClose={() => setServerError(null)} severity="error" sx={{ mb: 3, borderRadius: 3 }}>
             {serverError}
-          </Alert>
+          </TemporaryAlert>
         )}
 
         {/* Introduction */}
@@ -930,7 +930,7 @@ export default function Register() {
             />
           </Box>
 
-          <Typography
+          <TemporaryAlert key={request.submittedAt} severity="success"><Typography
             variant="h5"
             sx={{
               fontWeight: 800,
@@ -952,7 +952,7 @@ export default function Register() {
             Your account has been created successfully.
             Please check your email to verify and activate
             your account.
-          </Typography>
+          </Typography></TemporaryAlert>
 
           <Box
             sx={{

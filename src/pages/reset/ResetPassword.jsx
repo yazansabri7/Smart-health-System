@@ -1,9 +1,9 @@
+import TemporaryAlert from '../../components/layout/TemporaryAlert.jsx';
 
 import { useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 
 import {
-  Alert,
   Box,
   Button,
   CircularProgress,
@@ -416,7 +416,7 @@ export default function ResetPassword() {
 
         {/* Server Error */}
         {serverError && (
-          <Alert
+          <TemporaryAlert key={request.submittedAt}
             severity="error"
             onClose={() => setServerError(null)}
             sx={{
@@ -425,7 +425,7 @@ export default function ResetPassword() {
             }}
           >
             {serverError}
-          </Alert>
+          </TemporaryAlert>
         )}
 
         {success ? (
@@ -458,7 +458,7 @@ export default function ResetPassword() {
               />
             </Box>
 
-            <Typography
+            <TemporaryAlert key={request.submittedAt} severity="success"><Typography
               sx={{
                 fontSize: 22,
                 fontWeight: 800,
@@ -478,7 +478,7 @@ export default function ResetPassword() {
             >
               Your password has been updated successfully.
               You can now sign in with your new password.
-            </Typography>
+            </Typography></TemporaryAlert>
 
             <Button
               variant="contained"
