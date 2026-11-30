@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
-import { Alert, Box, Button, CircularProgress, Stack, TextField, Typography } from '@mui/material';
+import TemporaryAlert from '../../components/layout/TemporaryAlert.jsx';
+import { Fragment, useEffect, useRef } from 'react';
+import { Alert, Avatar, Box, Button, CircularProgress, IconButton, Stack, TextField, Typography } from '@mui/material';
 import { useForm, useWatch } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import useChatMessages from '../../hooks/useChatMessages.js';
@@ -10,8 +11,10 @@ import useMarkChatRead from '../../hooks/useMarkChatRead.js';
 import { isOwnMessage } from '../../services/chatMessages.js';
 
 const dateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+const timeFormatter = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' });
+const dayFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 
-export default function ChatConversation({ chat, title, role = 'Patient', status, currentUserId }) {
+export default function ChatConversation({ chat, title, role = 'Patient', status, currentUserId, onBack }) {
   const messages = useChatMessages(chat.id, role);
   const send = useSendChatMessage(role);
   const readError = useMarkChatRead(chat.id, role, status, currentUserId);
@@ -47,8 +50,13 @@ export default function ChatConversation({ chat, title, role = 'Patient', status
   }
 
   return (
-    <Stack spacing={2} sx={{ minWidth: 0, height: '100%' }}>
-      <Typography component="h3" variant="h6">{title}</Typography>
+    <Stack sx={{ minWidth: 0, minHeight: 0, height: '100%' }}>
+      <Stack direction="row" spacing={1.5} alignItems="center" sx={{ px: 2, py: 1.5, borderBottom: 1, borderColor: 'divider', flexShrink: 0 }}>
+        <IconButton aria-label="Back to conversations" onClick={onBack} sx={{ display: { md: 'none' } }}><MaterialIcon name="arrow_back" /></IconButton>
+        <Avatar sx={{ bgcolor: 'action.selected', color: 'primary.main' }}>{title.charAt(0).toUpperCase()}</Avatar>
+        <Box sx={{ minWidth: 0 }}><Typography component="h3" variant="h6" noWrap>{title}</Typography>
+          <Typography variant="caption" color="text.secondary">{role === 'Doctor' ? 'Patient conversation' : 'Doctor conversation'}</Typography></Box>
+      </Stack>
       {messages.isError && <Alert severity="error" action={
         <Button color="inherit" disabled={messages.isFetching} onClick={() => messages.refetch()}>Try again</Button>
       }>Unable to load messages. Please try again.</Alert>}
@@ -58,7 +66,8 @@ export default function ChatConversation({ chat, title, role = 'Patient', status
           const area = scrollArea.current;
           followLatest.current = area.scrollHeight - area.scrollTop - area.clientHeight < 80;
         }}
-        sx={{ flex: 1, minHeight: 240, height: { xs: 320, md: 420 }, overflowY: 'auto', p: 1 }}>
+        sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: { xs: 2, md: 3 }, bgcolor: 'background.default',
+          backgroundImage: theme => `radial-gradient(${theme.palette.divider} 1px, transparent 1px)`, backgroundSize: '24px 24px' }}>
         {messages.isPending ? (
           <Stack direction="row" spacing={1.5} alignItems="center" role="status">
             <CircularProgress size={20} aria-label="Loading messages" />
@@ -67,32 +76,40 @@ export default function ChatConversation({ chat, title, role = 'Patient', status
         ) : !messages.isError && messages.data?.length === 0 ? (
           <Typography color="text.secondary">No messages yet.</Typography>
         ) : (
-          <Stack spacing={2}>
-            {(messages.data || []).filter(message => message.chatId === chat.id).map(message => {
+          <Stack>
+            {(messages.data || []).filter(message => message.chatId === chat.id).map((message, index, visibleMessages) => {
               const mine = isOwnMessage(message, currentUserId);
+              const previous = visibleMessages[index - 1];
+              const newDay = !previous || new Date(previous.createdAt).toDateString() !== new Date(message.createdAt).toDateString();
+              const sameSender = !newDay && previous?.senderId === message.senderId;
               return (
-                <Box key={message.id} sx={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '90%',
-                  bgcolor: mine ? 'action.selected' : 'background.default', border: 1, borderColor: 'divider', p: 2, borderRadius: 3 }}>
-                  {mine && <Typography variant="caption" color="text.secondary">You</Typography>}
-                  <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{message.content}</Typography>
-                  <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 0.5 }}>
-                    {dateFormatter.format(new Date(message.createdAt))}
+                <Fragment key={message.id}>
+                {newDay && <Typography variant="caption" sx={{ alignSelf: 'center', bgcolor: 'background.paper', px: 1.5, py: 0.5, borderRadius: 2, my: 2 }}>
+                  {dayFormatter.format(new Date(message.createdAt))}
+                </Typography>}
+                <Box sx={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: { xs: '90%', md: '75%' }, mt: sameSender ? 0.5 : 2,
+                  bgcolor: mine ? 'primary.main' : 'background.paper', color: mine ? 'primary.contrastText' : 'text.primary', px: 1.75, py: 1.25, borderRadius: 3,
+                  borderBottomRightRadius: mine ? 4 : undefined, borderBottomLeftRadius: mine ? undefined : 4 }}>
+                  <Typography dir="auto" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', unicodeBidi: 'plaintext' }}>{message.content}</Typography>
+                  <Typography title={dateFormatter.format(new Date(message.createdAt))} dir="ltr" variant="caption" component="p" sx={{ mt: 0.5, opacity: 0.8, textAlign: 'right' }}>
+                    {timeFormatter.format(new Date(message.createdAt))}
                     {mine && <Box component="span" role="img" aria-label={message.isRead === true ? 'Read' : 'Saved, not marked as read'}
                       sx={{ display: 'inline-flex', verticalAlign: 'middle', ml: 1 }}>
                       <MaterialIcon name={message.isRead === true ? 'done_all' : 'done'} sx={{ fontSize: 16 }} />
                     </Box>}
                   </Typography>
                 </Box>
+                </Fragment>
               );
             })}
           </Stack>
         )}
       </Box>
-      {send.isError && <Alert severity="error">{send.error.message}</Alert>}
+      {send.isError && <TemporaryAlert key={send.submittedAt} severity="error">{send.error.message}</TemporaryAlert>}
       {readError && <Typography variant="caption" color="text.secondary" role="status">{readError}</Typography>}
-      <Stack component="form" noValidate onSubmit={event => handleSubmit(handleSend)(event)} spacing={1.5}>
+      <Stack component="form" noValidate onSubmit={event => handleSubmit(handleSend)(event)} direction="row" spacing={1.5} alignItems="flex-end" sx={{ p: 2, borderTop: 1, borderColor: 'divider', flexShrink: 0 }}>
         <TextField label="Message" {...register('content')} error={!!errors.content} helperText={errors.content?.message}
-          multiline minRows={2} fullWidth disabled={pending}
+          multiline minRows={1} maxRows={4} fullWidth disabled={pending}
           sx={{ '& .MuiOutlinedInput-root': { borderRadius: 3 } }} />
         <Button type="submit" variant="contained" disabled={!connected || pending || !content.trim()}
           startIcon={pending ? <CircularProgress size={18} color="inherit" /> : <MaterialIcon name="send" />}

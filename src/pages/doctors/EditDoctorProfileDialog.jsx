@@ -1,5 +1,6 @@
+import TemporaryAlert from '../../components/layout/TemporaryAlert.jsx';
 import { useRef } from 'react';
-import { Alert, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField } from '@mui/material';
+import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField } from '@mui/material';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { doctorProfileSchema } from '../../validations/doctorProfileSchema.js';
@@ -47,9 +48,9 @@ export default function EditDoctorProfileDialog({ profile, onClose, onUpdated })
         <DialogTitle id="edit-doctor-profile-title">Edit Profile</DialogTitle>
         <DialogContent>
           <Stack spacing={3} sx={{ pt: 1 }}>
-            {request.isError && <Alert severity="error">
+            {request.isError && <TemporaryAlert key={request.submittedAt} severity="error">
               {typeof backendMessage === 'string' && backendMessage.trim() ? backendMessage : 'Unable to update your profile. Please try again.'}
-            </Alert>}
+            </TemporaryAlert>}
             <TextField {...register('fullName')} label="Full Name" required fullWidth disabled={pending}
               error={!!errors.fullName} helperText={errors.fullName?.message} sx={{ '& .MuiOutlinedInput-root': { borderRadius: 3 } }} />
             <TextField {...register('phoneNumber')} label="Phone Number" type="tel" fullWidth disabled={pending}

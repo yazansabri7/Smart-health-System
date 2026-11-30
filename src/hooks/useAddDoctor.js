@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api/client.js';
 import { authSession } from '../auth/session.js';
+import { chatKeys } from '../api/chat.js';
 
 export default function useAddDoctor() {
   const queryClient = useQueryClient();
@@ -22,7 +23,16 @@ export default function useAddDoctor() {
     onMutate: () => ({ version: authSession.getSnapshot().version }),
     onSuccess: (_data, _variables, context) => {
       if (authSession.getSnapshot().version === context.version) {
-        return queryClient.invalidateQueries({ queryKey: ['availableDoctors', context.version] });
+        return Promise.all([
+          queryClient.invalidateQueries({ queryKey: ['availableDoctors', context.version] }),
+          queryClient.invalidateQueries({ queryKey: chatKeys.chats(context.version, 'Patient') }),
+        ]);
+      }
+    },
+    onError: (error, _doctorId, context) => {
+      const message = error.response?.data?.message || error.message;
+      if (message === 'Doctor and Patient are already connected.' && authSession.getSnapshot().version === context.version) {
+        return queryClient.invalidateQueries({ queryKey: chatKeys.chats(context.version, 'Patient') });
       }
     },
   });

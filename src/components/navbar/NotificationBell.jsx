@@ -1,3 +1,4 @@
+import TemporaryAlert from '../layout/TemporaryAlert.jsx';
 import { useRef, useState } from 'react';
 import { Alert, Badge, Box, Button, CircularProgress, Divider, IconButton, List, ListItem, ListItemButton, Popover, Stack, Tooltip, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
@@ -81,9 +82,9 @@ function NotificationBellContent() {
           {unread.isError && <Alert severity="error" sx={{ m: 2 }} action={
             <Button color="inherit" disabled={unread.isFetching} onClick={() => unread.refetch()}>Retry</Button>
           }>Unable to load unread count.</Alert>}
-          {mutationError && <Alert severity="error" sx={{ m: 2 }}>
+          {mutationError && <TemporaryAlert key={Math.max(markRead.submittedAt, markAll.submittedAt)} severity="error" sx={{ m: 2 }}>
             {typeof backendMessage === 'string' && backendMessage.trim() ? backendMessage : 'Unable to update notifications. Please try again.'}
-          </Alert>}
+          </TemporaryAlert>}
           <Box sx={{ maxHeight: 420, overflowY: 'auto' }} aria-busy={notifications.isFetching || pending}>
             {notifications.isPending ? (
               <Box sx={{ p: 3, textAlign: 'center' }}><CircularProgress size={24} aria-label="Loading notifications" /></Box>

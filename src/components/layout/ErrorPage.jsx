@@ -26,6 +26,7 @@ export default function ErrorPage({ title, message, onGoToLogin }) {
         boxSizing: 'border-box',
       }}>
         <Paper variant="outlined" sx={{ p: { xs: 3, sm: 5 }, maxWidth: 600, width: '100%', borderRadius: 4, textAlign: 'center' }}>
+          <Typography variant="overline" color="primary.main" sx={{ display: 'block', mb: 3 }}>SmartDHP / Healthcare workspace</Typography>
           <Typography component="h1" variant="h4" sx={{ fontWeight: 700, mb: 2 }}>{title}</Typography>
           <Typography color="text.secondary" sx={{ mb: 3 }}>{message}</Typography>
           <Button component={Link} to="/login" variant="contained" onClick={onGoToLogin}>Go to Login</Button>

@@ -1,4 +1,5 @@
-import { Alert, Box, Button, CircularProgress, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
+import TemporaryAlert from '../../components/layout/TemporaryAlert.jsx';
+import { Box, Button, CircularProgress, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import MaterialIcon from '../../components/layout/MaterialIcon';
@@ -40,13 +41,13 @@ export default function HealthReadings() {
   return (
     <Box>
       <Typography variant="overline" color="text.secondary">Patient workspace</Typography>
-      <Typography component="h2" variant="h4" sx={{ fontWeight: 750, mt: 0.5, mb: 1, fontSize: { xs: 26, sm: 32 } }}>
+      <Typography component="h2" variant="h4" sx={{ fontWeight: 750, mt: 0.5, mb: 1, fontSize: { xs: 24, sm: 28 } }}>
         Health Readings
       </Typography>
       <Typography color="text.secondary" sx={{ mb: 3 }}>
         Record your blood pressure, blood glucose, or both.
       </Typography>
-      <Paper variant="outlined" sx={{ p: { xs: 3, md: 4 }, borderRadius: 4, maxWidth: 760 }}>
+      <Paper variant="outlined" sx={{ p: { xs: 3, md: 4 }, borderRadius: 3, maxWidth: 760 }}>
         <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 3 }}>
           <Box sx={{ display: 'inline-flex', p: 1.5, borderRadius: 3, bgcolor: 'action.selected', color: 'primary.main' }}>
             <MaterialIcon name="monitor_heart" />
@@ -54,13 +55,13 @@ export default function HealthReadings() {
           <Typography component="h3" variant="h6">Add a reading</Typography>
         </Stack>
         <Stack component="form" noValidate onSubmit={handleSubmit(handleAddReading)} spacing={3} aria-busy={pending}>
-          {request.isSuccess && <Alert severity="success">Your reading has been saved successfully.</Alert>}
+          {request.isSuccess && <TemporaryAlert key={request.submittedAt} severity="success">Your reading has been saved successfully.</TemporaryAlert>}
           {request.isError && (
-            <Alert severity="error" role="alert">
+            <TemporaryAlert key={request.submittedAt} severity="error" role="alert">
               {request.error?.response
                 ? 'Unable to save your reading. Please check your entries and try again.'
                 : 'Unable to save your reading. Please try again or check your connection.'}
-            </Alert>
+            </TemporaryAlert>
           )}
           <Controller
             name="readingType"

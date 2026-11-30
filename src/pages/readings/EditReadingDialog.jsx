@@ -1,4 +1,5 @@
-import { Alert, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField } from '@mui/material';
+import TemporaryAlert from '../../components/layout/TemporaryAlert.jsx';
+import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField } from '@mui/material';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { readingSchema } from '../../validations/readingSchema.js';
@@ -44,7 +45,7 @@ export default function EditReadingDialog({ reading, onClose, onUpdated }) {
         <DialogTitle id="edit-reading-title">Edit reading</DialogTitle>
         <DialogContent>
           <Stack spacing={3} sx={{ pt: 1 }}>
-            {request.isError && <Alert severity="error">Unable to update your reading. Please try again.</Alert>}
+            {request.isError && <TemporaryAlert key={request.submittedAt} severity="error">Unable to update your reading. Please try again.</TemporaryAlert>}
             <input type="hidden" {...register('readingType')} />
             {hasPressure && (
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 3 }}>

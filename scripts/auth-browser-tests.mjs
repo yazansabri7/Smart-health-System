@@ -535,6 +535,8 @@ try {
   await evaluate(`document.querySelector('button[aria-label="Add doctor Synthetic Doctor A"]').click()`);
   await check(`document.querySelector('main').textContent.includes('No doctors available yet.')`, 'linking another dynamic doctor ID refreshes empty list');
   assert.equal(doctorLinks.at(-1), '/api/Patient/DoctorPatient/4301');
+  await delay(3400);
+  await check(`!document.querySelector('main').textContent.includes('Doctor added successfully.')`, 'temporary doctor feedback dismisses after three seconds');
   await evaluate(`document.querySelector('nav a[href="/patient/doctors"]').click()`);
   await check(`document.querySelector('main h2')?.textContent === 'My Doctors' && !document.querySelector('main').textContent.includes('Synthetic Doctor')`, 'My Doctors remains separate');
   await spa('/patient/medications');

@@ -1,22 +1,22 @@
-import { createTheme } from '@mui/material';
-
-export function createDashboardTheme(mode) {
-  const palette = {
-    mode,
-    primary: { main: '#80cbc4', contrastText: '#041b3c' },
-  };
-  if (mode === 'light') {
-    palette.primary = { main: '#005c55', contrastText: '#ffffff' };
-    palette.background = { default: '#f9f9ff', paper: '#ffffff' };
-    palette.text = { primary: '#041b3c', secondary: '#3e4947' };
-    palette.action = { selected: '#cee5df' };
-  }
-  return createTheme({
-    palette,
-    typography: {
-      fontFamily: "'Plus Jakarta Sans', sans-serif",
-      button: { textTransform: 'none', fontWeight: 600 },
-    },
-    shape: { borderRadius: 12 },
-  });
+import { alpha, createTheme } from '@mui/material';
+export function createDashboardTheme(mode = 'light') {
+ const dark = mode === 'dark';
+ const primary = dark ? '#2dd4bf' : '#0f766e';
+ return createTheme({
+ palette: { mode, primary: { main: primary, contrastText: dark ? '#082f2b' : '#ffffff' }, secondary: { main: dark ? '#60a5fa' : '#2563eb' }, background: { default: dark ? '#0b1220' : '#f8fafc', paper: dark ? '#111c2e' : '#ffffff' }, text: { primary: dark ? '#f1f5f9' : '#0f172a', secondary: dark ? '#a6b5c9' : '#475569' }, divider: dark ? '#29384c' : '#e2e8f0', action: { selected: alpha(primary, 0.1), hover: alpha(primary, 0.05) }, error: { main: dark ? '#f87171' : '#dc2626' } },
+ typography: { fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif", h4: { fontWeight: 750, letterSpacing: '-0.035em' }, h5: { fontWeight: 700, letterSpacing: '-0.025em' }, h6: { fontSize: '1.05rem', fontWeight: 700 }, body1: { fontSize: '0.95rem', lineHeight: 1.7 }, overline: { letterSpacing: '0.13em', fontSize: '0.65rem', fontWeight: 700 }, button: { textTransform: 'none', fontWeight: 650 } },
+ shape: { borderRadius: 6 },
+ components: {
+ MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' }, outlined: { boxShadow: dark ? 'none' : '0 2px 8px rgba(15,23,42,0.025)' } } },
+ MuiButton: { defaultProps: { disableElevation: true }, styleOverrides: { root: { minHeight: 42, paddingInline: 18, transition: 'background-color 160ms, box-shadow 160ms', '&.Mui-focusVisible': { outline: '3px solid '+alpha(primary,0.4), outlineOffset: 3 } } } },
+ MuiIconButton: { styleOverrides: { root: { minWidth: 40, minHeight: 40 } } },
+ MuiOutlinedInput: { styleOverrides: { root: { '&.Mui-focused': { boxShadow: '0 0 0 3px '+alpha(primary,0.1) } } } },
+ MuiDialog: { styleOverrides: { paper: { boxShadow: '0 24px 80px rgba(0,0,0,0.22)' } } },
+ MuiMenu: { styleOverrides: { paper: { border: '1px solid '+(dark ? '#29384c' : '#e2e8f0'), boxShadow: '0 12px 40px rgba(15,23,42,0.12)' } } },
+ MuiMenuItem: { styleOverrides: { root: { minHeight: 44, borderRadius: 6, margin: '2px 6px' } } },
+ MuiChip: { styleOverrides: { root: { fontWeight: 600, borderRadius: 6 } } },
+ MuiAlert: { styleOverrides: { root: { borderRadius: 12 } } },
+ MuiTypography: { styleOverrides: { root: { fontVariantNumeric: 'tabular-nums' } } }
+ }
+ });
 }

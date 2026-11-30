@@ -31,16 +31,7 @@ import { registerDoctor } from "../../api/account.js";
 
 import { docregisterSchema } from "../../validations/authSchemas";
 
-const colors = {
-  primary: "#005c55",
-  primaryLight: "#0f766e",
-  background: "#f9f9ff",
-  surface: "#ffffff",
-  field: "#f1f3ff",
-  secondary: "#cee5df",
-  text: "#041b3c",
-  muted: "#3e4947",
-};
+import { authColors as colors } from '../../config/authColors.js';
 
 const specializations = [
   "Cardiology",
@@ -331,7 +322,7 @@ export default function DoctorRegister() {
       />
 
       {/* Header */}
-      <Box
+      <Box className="auth-legacy-header"
         sx={{
           bgcolor: "rgba(249,249,255,0.95)",
           backdropFilter: "blur(16px)",

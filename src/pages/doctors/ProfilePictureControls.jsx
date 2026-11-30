@@ -1,5 +1,6 @@
+import TemporaryAlert from '../../components/layout/TemporaryAlert.jsx';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Avatar, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, IconButton, Menu, MenuItem, Stack, Tooltip } from '@mui/material';
+import { Avatar, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, IconButton, Menu, MenuItem, Stack, Tooltip } from '@mui/material';
 import MaterialIcon from '../../components/layout/MaterialIcon';
 import useUploadProfilePicture from '../../hooks/useUploadProfilePicture.js';
 import useRemoveProfilePicture from '../../hooks/useRemoveProfilePicture.js';
@@ -72,7 +73,7 @@ export default function ProfilePictureControls({ picture, name, initials, onUpda
         <DialogTitle id="profile-picture-title">{dialog === 'upload' ? 'Change Profile Picture' : 'Remove Profile Picture'}</DialogTitle>
         <DialogContent aria-busy={pending}>
           <Stack spacing={3} sx={{ pt: 1 }}>
-            {error && <Alert severity="error">{typeof message === 'string' && message.trim() ? message : 'Unable to update profile picture. Please try again.'}</Alert>}
+            {error && <TemporaryAlert key={Math.max(upload.submittedAt, remove.submittedAt)} severity="error">{typeof message === 'string' && message.trim() ? message : 'Unable to update profile picture. Please try again.'}</TemporaryAlert>}
             {dialog === 'upload' ? <>
               <Button component="label" variant="outlined" disabled={pending} sx={{ borderRadius: 3 }}>
                 Select image

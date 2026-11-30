@@ -1,3 +1,4 @@
+import { FEEDBACK_DURATION } from '../../components/layout/TemporaryAlert.jsx';
 import { useState } from 'react';
 import { Alert, Box, Button, CircularProgress, Divider, Paper, Snackbar, Stack, Typography } from '@mui/material';
 import EditReadingDialog from './EditReadingDialog.jsx';
@@ -29,7 +30,7 @@ export default function ReadingHistory({ query }) {
 
   return (
     <Paper component="section" aria-labelledby="reading-history-title" variant="outlined"
-      sx={{ mt: 3, p: { xs: 3, md: 4 }, borderRadius: 4, maxWidth: 760 }}>
+      sx={{ mt: 3, p: { xs: 3, md: 4 }, borderRadius: 3, maxWidth: 760 }}>
       <Typography id="reading-history-title" component="h3" variant="h6" sx={{ mb: 3 }}>Reading History</Typography>
       {query.isPending ? (
         <Stack direction="row" spacing={1.5} alignItems="center" role="status">
@@ -101,10 +102,10 @@ export default function ReadingHistory({ query }) {
         <DeleteReadingDialog key={readingToDelete} readingId={readingToDelete}
           onClose={() => setReadingToDelete(null)} onDeleted={handleDeleted} />
       )}
-      <Snackbar open={deleteSuccess} autoHideDuration={6000} onClose={() => setDeleteSuccess(false)}>
+      <Snackbar open={deleteSuccess} autoHideDuration={FEEDBACK_DURATION} onClose={() => setDeleteSuccess(false)}>
         <Alert severity="success" onClose={() => setDeleteSuccess(false)}>Your reading has been deleted successfully.</Alert>
       </Snackbar>
-      <Snackbar open={updateSuccess} autoHideDuration={6000} onClose={() => setUpdateSuccess(false)}>
+      <Snackbar open={updateSuccess} autoHideDuration={FEEDBACK_DURATION} onClose={() => setUpdateSuccess(false)}>
         <Alert severity="success" onClose={() => setUpdateSuccess(false)}>Your reading has been updated successfully.</Alert>
       </Snackbar>
     </Paper>

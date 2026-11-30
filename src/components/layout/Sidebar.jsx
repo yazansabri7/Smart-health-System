@@ -21,7 +21,14 @@ export default function Sidebar({ role, navigation, collapsed, onNavigate, onLog
   }
 
   return (
-    <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+    <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', bgcolor: '#092e32', color: '#ccfbf1',
+      '& .MuiTypography-colorTextSecondary': { color: '#b3d3cf' },
+      '& .MuiListItemButton-root': { color: '#b3d3cf' },
+      '& .MuiListItemButton-root:hover': { color: '#ffffff', bgcolor: 'rgba(153,246,228,0.08)' },
+      '& .MuiListItemButton-root.active': { color: '#99f6e4', bgcolor: 'rgba(153,246,228,0.12)' },
+      '& .MuiButton-root': { color: '#b3d3cf' },
+      '& .MuiDivider-root': { borderColor: 'rgba(153,246,228,0.12)' },
+    }}>
       <Box sx={{ height: 88, px: collapsed ? 2 : 3, display: 'flex', alignItems: 'center', gap: 1.5, flexShrink: 0 }}>
         <Box sx={{
           width: 40,
@@ -37,7 +44,7 @@ export default function Sidebar({ role, navigation, collapsed, onNavigate, onLog
         </Box>
         {!collapsed && (
           <Box>
-            <Typography fontWeight={800} letterSpacing={-0.5}>SmartDHP</Typography>
+            <Typography fontWeight={800} letterSpacing={-0.5}>SmartDHP<Box component="span" sx={{ color: 'primary.main' }}>.</Box></Typography>
             <Typography variant="caption" color="text.secondary">Digital healthcare</Typography>
           </Box>
         )}
@@ -71,6 +78,7 @@ export default function Sidebar({ role, navigation, collapsed, onNavigate, onLog
                 '&:hover': { bgcolor: 'action.hover', color: 'primary.main' },
                 '&.active': {
                   bgcolor: 'action.selected',
+                  boxShadow: 'inset 3px 0 0 currentColor',
                   color: 'primary.main',
                   '& .MuiListItemText-primary': { fontWeight: 700 },
                 },

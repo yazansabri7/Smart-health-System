@@ -22,17 +22,7 @@ import { sendCode } from "../../api/account.js";
 
 import { sendSchema } from "../../validations/authSchemas";
 
-const colors = {
-  primary: "#005c55",
-  primaryLight: "#0f766e",
-  background: "#f9f9ff",
-  surface: "#ffffff",
-  field: "#f1f3ff",
-  secondary: "#cee5df",
-  text: "#041b3c",
-  muted: "#3e4947",
-  error: "#ba1a1a",
-};
+import { authColors as colors } from '../../config/authColors.js';
 
 function MaterialIcon({ name, sx = {} }) {
   return (
@@ -164,7 +154,7 @@ export default function SendCode() {
       />
 
       {/* Header */}
-      <Box
+      <Box className="auth-legacy-header"
         sx={{
           bgcolor: "rgba(249,249,255,0.95)",
           backdropFilter: "blur(16px)",
