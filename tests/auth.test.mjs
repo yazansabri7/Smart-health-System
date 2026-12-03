@@ -216,7 +216,11 @@ for (const [message, code] of [
   ['Account is locked duo to multiple failed login attempts', 'locked'],
   ['Email is not confirmed , please confirm your email', 'unconfirmed'],
   ['Login failed', 'failed'],
-  ['Internal database exception: secret details', 'failed'],
+  ['Internal database exception: some details', 'failed'],
+  ['Please confirm your email first. You can request a new confirmation link.', 'unconfirmed'],
+  ['Your account is pending admin approval.', 'pending'],
+  ['Your registration was rejected: blurry file. You can upload a new certificate.', 'rejected'],
+  ['Your account has been blocked: policy violation', 'blocked'],
 ]) {
   for (const status of [200, 400]) {
     test(`${status}: backend message maps to ${code} without saving a token`, async () => {
@@ -229,7 +233,9 @@ for (const [message, code] of [
         if (status === 400) throw { response: { status, data } };
         return { data };
       } };
-      await assert.rejects(signIn({}, client, store), error => error.code === code && !error.message.includes('secret details'));
+      // The new backend messages (and unknown ones) are shown as they are.
+      const showsBackendMessage = ['pending', 'rejected', 'blocked'].includes(code) || message.startsWith('Please confirm your email first') || message.startsWith('Internal');
+      await assert.rejects(signIn({}, client, store), error => error.code === code && (!showsBackendMessage || error.message === message));
       assert.equal(storage.getItem('authToken'), null);
       assert.equal(store.getSnapshot().session, null);
       assert.equal(requests, 1);

@@ -11,7 +11,36 @@ export async function registerPatient(data) {
 }
 
 export async function registerDoctor(data) {
-  const response = await api.post('/Account/RegisterDoctor', data);
+  const formData = new FormData();
+  formData.append('fullName', data.fullName);
+  formData.append('userName', data.userName);
+  formData.append('email', data.email);
+  formData.append('password', data.password);
+  formData.append('confirmPassword', data.confirmPassword);
+  formData.append('specialization', data.specialization);
+  formData.append('dateOfBirth', data.dateOfBirth);
+  formData.append('gender', data.gender);
+  formData.append('CertificateFile', data.certificate);
+  const response = await api.post('/Account/RegisterDoctor', formData);
+  return response.data;
+}
+
+export async function logoutUser() {
+  const response = await api.post('/Account/Logout');
+  return response.data;
+}
+
+export async function resendConfirmationEmail(data) {
+  const response = await api.post('/Account/ResendConfirmationEmail', data, { publicAuth: true });
+  return response.data;
+}
+
+export async function resubmitDoctorCertificate(data) {
+  const formData = new FormData();
+  formData.append('email', data.email);
+  formData.append('password', data.password);
+  formData.append('certificateFile', data.certificate);
+  const response = await api.post('/Account/ResubmitDoctorCertificate', formData, { publicAuth: true });
   return response.data;
 }
 

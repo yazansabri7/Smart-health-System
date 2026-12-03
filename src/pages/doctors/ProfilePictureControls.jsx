@@ -14,6 +14,7 @@ export default function ProfilePictureControls({ picture, name, initials, onUpda
   const remove = useRemoveProfilePicture(role);
   const saving = useRef(false);
   const pending = upload.isPending || remove.isPending;
+  const [fileError, setFileError] = useState('');
   const error = upload.error || remove.error;
   const message = error?.response?.data?.message || error?.message;
 
@@ -32,7 +33,26 @@ export default function ProfilePictureControls({ picture, name, initials, onUpda
     setAnchor(null);
     upload.reset();
     remove.reset();
+    setFileError('');
     setDialog(kind);
+  }
+
+  function handleFileChange(event) {
+    const selected = event.target.files?.[0];
+    event.target.value = '';
+    if (!selected) return;
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!allowedTypes.includes(selected.type)) {
+      setFileError('Only JPG, PNG or WEBP images are allowed');
+      return;
+    }
+    if (selected.size > 2 * 1024 * 1024) {
+      setFileError('Image size must not exceed 2 MB');
+      return;
+    }
+    setFileError('');
+    setFile(selected);
+    setPreview(URL.createObjectURL(selected));
   }
 
   async function save() {
@@ -74,16 +94,13 @@ export default function ProfilePictureControls({ picture, name, initials, onUpda
         <DialogContent aria-busy={pending}>
           <Stack spacing={3} sx={{ pt: 1 }}>
             {error && <TemporaryAlert key={Math.max(upload.submittedAt, remove.submittedAt)} severity="error">{typeof message === 'string' && message.trim() ? message : 'Unable to update profile picture. Please try again.'}</TemporaryAlert>}
+            {fileError && <TemporaryAlert key={fileError} severity="error">{fileError}</TemporaryAlert>}
             {dialog === 'upload' ? <>
               <Button component="label" variant="outlined" disabled={pending} sx={{ borderRadius: 3 }}>
                 Select image
-                <input type="file" accept="image/*" aria-label="Select profile picture" disabled={pending}
+                <input type="file" accept=".jpg,.jpeg,.png,.webp" aria-label="Select profile picture" disabled={pending}
                   style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' }}
-                  onChange={event => {
-                    const selected = event.target.files?.[0];
-                    if (selected) { setFile(selected); setPreview(URL.createObjectURL(selected)); }
-                    event.target.value = '';
-                  }} />
+                  onChange={handleFileChange} />
               </Button>
               {preview && <Box component="img" src={preview} alt="Selected profile picture preview" sx={{ width: '100%', maxHeight: 300, objectFit: 'contain', borderRadius: 3 }} />}
             </> : <DialogContentText>Are you sure you want to remove your profile picture?</DialogContentText>}

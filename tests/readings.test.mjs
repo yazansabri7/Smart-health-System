@@ -111,7 +111,7 @@ for (const [readingType, values] of [
     let calls = 0;
     await addReading(validated, { async post(path, body) {
       calls++;
-      assert.equal(path, '/Readings');
+      assert.equal(path, '/Readings/my');
       assert.deepEqual(body, values);
       return { data: {} };
     } });

@@ -14,9 +14,11 @@ export function loginError(error) {
 }
 
 export function backendLoginError(data) {
+  let backendMessage = '';
   let message = '';
   if (typeof data?.message === 'string') {
-    message = data.message.trim().toLowerCase();
+    backendMessage = data.message.trim();
+    message = backendMessage.toLowerCase();
   }
   if (message === 'invalid email or password' || message === 'invalid email or password.') {
     return new AuthError('credentials');
@@ -28,7 +30,20 @@ export function backendLoginError(data) {
   if (message === 'email is not confirmed , please confirm your email') {
     return new AuthError('unconfirmed');
   }
-  return new AuthError('failed');
+  if (message.startsWith('please confirm your email first')) {
+    return new AuthError('unconfirmed', backendMessage);
+  }
+  if (message.startsWith('your account is pending admin approval')) {
+    return new AuthError('pending', backendMessage);
+  }
+  if (message.startsWith('your registration was rejected')) {
+    return new AuthError('rejected', backendMessage);
+  }
+  if (message.startsWith('your account has been blocked')) {
+    return new AuthError('blocked', backendMessage);
+  }
+  // Any other message from the backend is shown as it is.
+  return new AuthError('failed', backendMessage);
 }
 
 export async function signIn(credentials, client = api, store = authSession) {

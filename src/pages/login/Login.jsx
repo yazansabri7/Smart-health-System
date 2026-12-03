@@ -20,6 +20,7 @@ import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { signIn } from "../../auth/login.js";
+import { resendConfirmationEmail } from "../../api/account.js";
 import { AUTH_MESSAGES, AuthError } from "../../auth/jwt.js";
 import useAuth from "../../auth/useAuth.js";
 
@@ -88,10 +89,12 @@ const fieldSx = {
 export default function Login() {
   const [serverError, setServerError] = useState(null);
   const [errorSeverity, setErrorSeverity] = useState('error');
+  const [errorCode, setErrorCode] = useState(null);
   const [success, setSuccess] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   const request = useMutation({ mutationFn: (data) => signIn(data), retry: false });
+  const resendRequest = useMutation({ mutationFn: resendConfirmationEmail, retry: false });
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -103,6 +106,7 @@ export default function Login() {
   const {
     register,
     handleSubmit,
+    getValues,
     formState: {
       errors,
       isSubmitting,
@@ -124,6 +128,8 @@ export default function Login() {
   async function handleLogin(data) {
     setServerError(null);
     setErrorSeverity('error');
+    setErrorCode(null);
+    resendRequest.reset();
 
     try {
       const destination = await request.mutateAsync(data);
@@ -135,12 +141,17 @@ export default function Login() {
       } else {
         setServerError(AUTH_MESSAGES.failed);
       }
-      if (err.code === 'unconfirmed') {
+      setErrorCode(err.code);
+      if (err.code === 'unconfirmed' || err.code === 'pending') {
         setErrorSeverity('warning');
       } else {
         setErrorSeverity('error');
       }
     }
+  }
+
+  function handleResendConfirmation() {
+    resendRequest.mutate({ email: getValues("email") });
   }
 
   return (
@@ -315,6 +326,67 @@ export default function Login() {
           >
             {serverError || sessionMessage}
           </TemporaryAlert>
+        )}
+
+        {/* Extra actions for unconfirmed and rejected accounts */}
+        {errorCode === 'unconfirmed' && (
+          <Box sx={{ mb: 2 }}>
+            <Button
+              type="button"
+              variant="outlined"
+              disabled={resendRequest.isPending}
+              onClick={handleResendConfirmation}
+              startIcon={
+                resendRequest.isPending ? (
+                  <CircularProgress size={18} color="inherit" />
+                ) : (
+                  <MaterialIcon name="forward_to_inbox" />
+                )
+              }
+              sx={{
+                borderRadius: 3,
+                textTransform: "none",
+                fontWeight: 700,
+                color: colors.primary,
+                borderColor: colors.primary,
+              }}
+            >
+              {resendRequest.isPending ? "Sending..." : "Resend confirmation email"}
+            </Button>
+
+            {resendRequest.isSuccess && (
+              <TemporaryAlert key={resendRequest.submittedAt} severity="success" sx={{ mt: 2, borderRadius: 3 }}>
+                {resendRequest.data?.message || "Confirmation email sent."}
+              </TemporaryAlert>
+            )}
+
+            {resendRequest.isError && (
+              <TemporaryAlert key={resendRequest.submittedAt} severity="error" sx={{ mt: 2, borderRadius: 3 }}>
+                {resendRequest.error?.response?.data?.message || "Unable to send the confirmation email. Please try again."}
+              </TemporaryAlert>
+            )}
+          </Box>
+        )}
+
+        {errorCode === 'rejected' && (
+          <Box sx={{ mb: 2 }}>
+            <Box
+              component={Link}
+              to="/resubmit-certificate"
+              sx={{
+                color: colors.primary,
+                fontSize: 14,
+                fontWeight: 700,
+                textDecoration: "none",
+
+                "&:hover": {
+                  textDecoration: "underline",
+                },
+              }}
+            >
+              Upload a new certificate
+            </Box>
+          </Box>
         )}
 
         {/* Login Form */}

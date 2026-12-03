@@ -331,7 +331,7 @@ try {
         doctorsRequests++;
         await delay(200);
         await send('Fetch.fulfillRequest', { requestId, responseCode: doctorsStatus, responseHeaders: headers,
-          body: Buffer.from(JSON.stringify(doctorsStatus === 200 ? availableDoctors : { message: 'Synthetic doctors unavailable' })).toString('base64') });
+          body: Buffer.from(JSON.stringify(doctorsStatus === 200 ? { success: true, message: 'ok', data: availableDoctors, errors: null } : { message: 'Synthetic doctors unavailable' })).toString('base64') });
         return;
       }
       if (/^\/api\/Patient\/DoctorPatient\/\d+$/.test(url.pathname)) {
@@ -427,7 +427,19 @@ try {
         return;
       }
       if (['/Account/RegisterPatient', '/Account/RegisterDoctor', '/Account/SendCode', '/Account/ResetPassword'].some(path => url.pathname.endsWith(path))) {
-        accountRequests.push({ path: url.pathname, method: request.method, data: JSON.parse(request.postData) });
+        let data;
+        if (url.pathname.endsWith('/Account/RegisterDoctor')) {
+          // Doctor registration is multipart/form-data: read each form part by name.
+          assert.match(request.headers['Content-Type'] || '', /^multipart\/form-data/);
+          data = {};
+          for (const part of request.postData.split(/\r\n--[^\r\n]+/)) {
+            const match = part.match(/name="([^"]+)"(?:; filename="([^"]*)")?[\s\S]*?\r\n\r\n([\s\S]*)$/);
+            if (match) data[match[1]] = match[2] !== undefined ? { fileName: match[2], content: match[3] } : match[3];
+          }
+        } else {
+          data = JSON.parse(request.postData);
+        }
+        accountRequests.push({ path: url.pathname, method: request.method, data });
         await send('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: headers, body: Buffer.from(JSON.stringify({ success: true, message: 'Synthetic success' })).toString('base64') });
         return;
       }
@@ -918,18 +930,19 @@ try {
     const fields = { fullName: 'Synthetic User', userName: 'synthetic.user', email: 'synthetic@example.invalid', password: 'Synthetic1!', confirmPassword: 'Synthetic1!' };
     if (path === '/register') {
       Object.assign(fields, { phoneNumber: '0512345678', city: 'Nablus', age: '26', height: '170', weight: '70' });
-    } else {
-      fields.certificate = 'Synthetic certificate';
     }
     for (const [name, value] of Object.entries(fields)) {
       await fillField(name, value);
+    }
+    if (path === '/docregister') {
+      await evaluate(`(() => { const input = document.querySelector('input[type="file"][name="certificate"]'); const data = new DataTransfer(); data.items.add(new File(['synthetic certificate'], 'certificate.pdf', { type: 'application/pdf' })); input.files = data.files; input.dispatchEvent(new Event('change', { bubbles: true })); })()`);
     }
     await evaluate(`(() => { const input = document.querySelector('input[name="dateOfBirth"]'); const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; setter.call(input, '2000-01-01'); input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true })); })()`);
     await selectOption('gender', 'Male');
     if (path === '/docregister') await selectOption('specialization', 'Cardiology');
     const before = accountRequests.length;
     await evaluate(`document.querySelector('button[type="submit"]').click()`);
-    await check(`document.querySelector('[role="dialog"]')?.textContent.includes('successfully')`, `${path}: mutation shows the existing success dialog`);
+    await check(`document.querySelector('[role="dialog"]')?.textContent.includes(${JSON.stringify(path === '/register' ? 'successfully' : 'admin reviews your certificate')})`, `${path}: mutation shows the existing success dialog`);
     assert.equal(accountRequests.length, before + 1, 'one registration request');
     const request = accountRequests.at(-1);
     assert.equal(request.method, 'POST');
@@ -938,7 +951,10 @@ try {
     assert.equal(request.data.dateOfBirth, '2000-01-01');
     assert.equal(request.data.gender, 'Male');
     if (path === '/register') assert.equal(request.data.height, 170);
-    else assert.equal(request.data.specialization, 'Cardiology');
+    else {
+      assert.equal(request.data.specialization, 'Cardiology');
+      assert.equal(request.data.CertificateFile.fileName, 'certificate.pdf');
+    }
     passed++;
     console.log(`PASS ${path}: correct endpoint, method, Yup-transformed body, and single request`);
   }

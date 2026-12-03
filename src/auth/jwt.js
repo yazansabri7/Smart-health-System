@@ -34,8 +34,9 @@ export const AUTH_MESSAGES = Object.freeze({
 });
 
 export class AuthError extends Error {
-  constructor(code) {
-    super(AUTH_MESSAGES[code] || AUTH_MESSAGES.failed);
+  // A backend message can be passed to show it instead of the default text.
+  constructor(code, backendMessage) {
+    super(backendMessage || AUTH_MESSAGES[code] || AUTH_MESSAGES.failed);
     this.name = 'AuthError';
     this.code = code;
   }

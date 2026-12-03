@@ -19,10 +19,10 @@ export default function useAvailableDoctors() {
       if (!authSession.getValidSession() || authSession.getSnapshot().version !== version) {
         throw new Error('Your session has changed. Please sign in again.');
       }
-      if (!Array.isArray(response.data)) {
+      if (response.data?.success === false || !Array.isArray(response.data?.data)) {
         throw new Error('Unable to load available doctors. Please try again.');
       }
-      return response.data;
+      return response.data.data;
     },
   });
 }
