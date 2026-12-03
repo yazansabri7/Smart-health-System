@@ -12,7 +12,7 @@ function MyDoctorsContent() {
   const { data: chats = [], isPending, isError, refetch, isFetching } = useChats('Patient');
   const request = useRemoveDoctor();
   const [doctorToRemove, setDoctorToRemove] = useState(null);
-  const doctors = chats.filter(chat => chat.isActive === true);
+  const doctors = chats.filter(chat => chat?.isActive === true);
   const backendMessage = request.error?.response?.data?.message || request.error?.message;
 
   async function handleEndConnection() {
@@ -84,9 +84,9 @@ function MyDoctorsContent() {
         <DialogTitle id="end-connection-title">End connection</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
-            {request.isError && <Alert severity="error">
+            {request.isError && <TemporaryAlert key={request.submittedAt} severity="error">
               {typeof backendMessage === 'string' && backendMessage.trim() ? backendMessage : 'Failed to end the connection. Please try again.'}
-            </Alert>}
+            </TemporaryAlert>}
             <DialogContentText>
               Are you sure you want to end your connection with {doctorToRemove?.fullName?.trim() || 'this doctor'}?
             </DialogContentText>

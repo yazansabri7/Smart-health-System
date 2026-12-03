@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query';
+import { addNotificationToCache } from '../src/hooks/useNotifications.js';
+import useRemovePatient from '../src/hooks/useRemovePatient.js';
+import useRemoveDoctor from '../src/hooks/useRemoveDoctor.js';
 import useAddDoctor from '../src/hooks/useAddDoctor.js';
 import useBlockUser from '../src/hooks/useBlockUser.js';
 import useUnblockUser from '../src/hooks/useUnblockUser.js';
@@ -11,6 +14,137 @@ import useRestoreUser from '../src/hooks/useRestoreUser.js';
 import { api } from '../src/api/client.js';
 import { authSession } from '../src/auth/session.js';
 import { chatKeys } from '../src/api/chat.js';
+
+test('confirmed new-patient notification refreshes doctor lists and reactivates the cached conversation from REST', async () => {
+  const doctor = new QueryClient({ defaultOptions: { queries: { gcTime: 0, retry: false, staleTime: Infinity } } });
+  const patient = new QueryClient();
+  const version = 7;
+  const chat = { id: 91, doctorId: 17, patientId: 28, isActive: false, fullName: 'Synthetic patient' };
+  const keys = [['myPatients', version], chatKeys.chats(version, 'Doctor'), ['doctorProfile', version]];
+  const before = [[], [chat], { activePatientsCount: 0 }];
+  const after = [[{ patientId: 28, fullName: 'Synthetic patient' }], [{ ...chat, isActive: true }], { activePatientsCount: 1 }];
+  const historyKey = chatKeys.messages(version, chat.id, 'Doctor');
+  doctor.setQueryData(historyKey, [{ id: 42, content: 'Synthetic history' }]);
+  const otherKey = ['myPatients', version + 1];
+  doctor.setQueryData(otherKey, []);
+  patient.setQueryData(chatKeys.chats(version, 'Patient'), [{ ...chat, isActive: true }]);
+  let requests = 0;
+  const subscriptions = keys.map((queryKey, index) => {
+    doctor.setQueryData(queryKey, before[index]);
+    return new QueryObserver(doctor, { queryKey, queryFn: async () => { requests++; return after[index]; } }).subscribe(() => {});
+  });
+  try {
+    await addNotificationToCache(doctor, version, { id: 55, type: 1, referenceId: null, title: 'New Patient Connected', isRead: false }, 'Doctor');
+    assert.equal(requests, 3);
+    keys.forEach((key, index) => assert.deepEqual(doctor.getQueryData(key), after[index]));
+    assert.equal(doctor.getQueryState(otherKey).isInvalidated, false);
+    assert.equal(patient.getQueryState(chatKeys.chats(version, 'Patient')).isInvalidated, false);
+    assert.deepEqual(doctor.getQueryData(historyKey), [{ id: 42, content: 'Synthetic history' }]);
+    await addNotificationToCache(doctor, version, { id: 56, type: 3, title: 'Medication added' }, 'Doctor');
+    await addNotificationToCache(patient, version, { id: 57, type: 1, title: 'Synthetic notification' }, 'Patient');
+    assert.equal(requests, 3, 'unrelated notification types and roles do not refetch doctor data');
+  } finally {
+    subscriptions.forEach(unsubscribe => unsubscribe());
+    doctor.clear(); patient.clear();
+  }
+});
+
+for (const role of ['Patient', 'Doctor']) {
+  test(`${role}: type 9 refreshes only connection queries and preserves history and notification metadata`, async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { gcTime: 0, staleTime: Infinity, retry: false } } });
+    const version = 12;
+    const keys = [chatKeys.chats(version, role), ...(role === 'Doctor'
+      ? [['myPatients', version], ['doctorProfile', version]] : [['availableDoctors', version]])];
+    const before = [{ id: 91, doctorId: 17, patientId: 28, isActive: true }];
+    const after = [{ ...before[0], isActive: false }];
+    let requests = 0;
+    const subscriptions = keys.map((queryKey, index) => {
+      client.setQueryData(queryKey, index === 0 ? before : []);
+      return new QueryObserver(client, { queryKey, queryFn: async () => { requests++; return index === 0 ? after : []; } }).subscribe(() => {});
+    });
+    const historyKey = chatKeys.messages(version, 91, role);
+    client.setQueryData(historyKey, [{ id: 42, content: 'Preserved synthetic history' }]);
+    client.setQueryData(['notifications', version], { items: [], hasMore: true });
+    client.setQueryData(['unreadCount', version], 2);
+    client.setQueryData(chatKeys.chats(version + 1, role), before);
+    try {
+      const notice = { id: 152, type: 9, referenceId: '91', title: 'Patient Unlinked', isRead: false };
+      await addNotificationToCache(client, version, notice, role);
+      assert.equal(requests, keys.length);
+      assert.deepEqual(client.getQueryData(keys[0]), after);
+      assert.equal(client.getQueryState(chatKeys.chats(version + 1, role)).isInvalidated, false);
+      assert.deepEqual(client.getQueryData(historyKey), [{ id: 42, content: 'Preserved synthetic history' }]);
+      assert.deepEqual(client.getQueryData(['notifications', version]), { items: [notice], hasMore: true });
+      assert.equal(client.getQueryData(['unreadCount', version]), 3);
+    } finally {
+      subscriptions.forEach(unsubscribe => unsubscribe()); client.clear();
+    }
+  });
+}
+
+test('connection notification during initial chat fetch cancels the older response before refreshing', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { gcTime: 0, retry: false } } });
+  const key = chatKeys.chats(7, 'Doctor');
+  let finishOld;
+  let calls = 0;
+  const observer = new QueryObserver(client, { queryKey: key, queryFn: () => {
+    calls++;
+    if (calls === 1) return new Promise(resolve => { finishOld = resolve; });
+    return [{ id: 91, isActive: false }];
+  } });
+  const unsubscribe = observer.subscribe(() => {});
+  try {
+    await addNotificationToCache(client, 7, { id: 153, type: 9, referenceId: 91, title: 'Patient Unlinked' }, 'Doctor');
+    assert.equal(calls, 2);
+    finishOld([{ id: 91, isActive: true }]);
+    await Promise.resolve();
+    assert.deepEqual(client.getQueryData(key), [{ id: 91, isActive: false }]);
+  } finally { unsubscribe(); client.clear(); }
+});
+
+test('doctor removal invalidates current patient list, conversations, and capacity only after success', async () => {
+  const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');
+  authSession.establish(`${encode({ alg: 'HS256' })}.${encode({ role: 'Doctor', exp: Math.floor(Date.now()/1000)+600 })}.c2ln`, authSession.getSnapshot().version);
+  const version = authSession.getSnapshot().version;
+  const client = new QueryClient({ defaultOptions: { mutations: { gcTime: 0 } } });
+  const keys = [['myPatients', version], chatKeys.chats(version, 'Doctor'), ['doctorProfile', version]];
+  const originalDelete = api.delete;
+  let mutation;
+  function Probe() { mutation = useRemovePatient(); return null; }
+  renderToString(React.createElement(QueryClientProvider, { client }, React.createElement(Probe)));
+  try {
+    keys.forEach(key => client.setQueryData(key, []));
+    api.delete = async url => { assert.equal(url, '/Doctor/Doctor/MyPatients/28'); return { data: { success: true } }; };
+    await mutation.mutateAsync(28);
+    keys.forEach(key => assert.equal(client.getQueryState(key).isInvalidated, true));
+    keys.forEach(key => client.setQueryData(key, []));
+    api.delete = async () => { throw new Error('Synthetic failure'); };
+    await assert.rejects(mutation.mutateAsync(28));
+    keys.forEach(key => assert.equal(client.getQueryState(key).isInvalidated, false));
+  } finally {
+    api.delete = originalDelete; client.clear(); authSession.logout();
+  }
+});
+
+test('patient removal refreshes its own chats and directory without waiting for a notification', async () => {
+  const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');
+  authSession.establish(`${encode({ alg: 'HS256' })}.${encode({ role: 'Patient', exp: Math.floor(Date.now()/1000)+600 })}.c2ln`, authSession.getSnapshot().version);
+  const version = authSession.getSnapshot().version;
+  const client = new QueryClient({ defaultOptions: { mutations: { gcTime: 0 } } });
+  const keys = [chatKeys.chats(version, 'Patient'), ['availableDoctors', version]];
+  const originalDelete = api.delete;
+  let mutation;
+  function Probe() { mutation = useRemoveDoctor(); return null; }
+  renderToString(React.createElement(QueryClientProvider, { client }, React.createElement(Probe)));
+  try {
+    keys.forEach(key => client.setQueryData(key, []));
+    api.delete = async url => { assert.equal(url, '/Patient/DoctorPatient/17'); return { data: { success: true } }; };
+    await mutation.mutateAsync(17);
+    keys.forEach(key => assert.equal(client.getQueryState(key).isInvalidated, true));
+  } finally {
+    api.delete = originalDelete; client.clear(); authSession.logout();
+  }
+});
 
 test('doctor linking refreshes existing account-scoped conversations and directory; exact duplicate error resynchronizes', async () => {
   const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');

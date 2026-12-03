@@ -68,6 +68,12 @@ const deleteRequests = [];
 let deleteStatus = 204;
 let medications = [{ id: 7301, name: 'Synthetic medication A', dosage: 'Prescription A', frequency: 'Instructions A' },
   { id: 8402, name: 'Synthetic medication B', dosage: 'Prescription B', frequency: 'Instructions B' }];
+if (process.argv.includes('--medications-only')) medications = [
+  { ...medications[0], createdAt: '2026-11-17T12:00:00Z' },
+  { id: 8503, name: 'Missing date', dosage: 'Prescription', frequency: 'Instructions' },
+  { ...medications[1], createdAt: '2026-11-18T12:00:00Z' },
+  { id: 8504, name: 'Invalid date', dosage: 'Prescription', frequency: 'Instructions', createdAt: 'invalid' },
+];
 const medicationDeletes = [];
 let medicationDeleteStatus = 204;
 const medicationUpdates = [];
@@ -122,6 +128,10 @@ try {
   await until(async () => (await fetch(origin)).ok, 'Vite startup', 20000);
   await until(async () => (await fetch(`http://127.0.0.1:${debugPort}/json/version`)).ok, 'headless Chrome startup', 20000);
   controller = await connect((await (await fetch(`http://127.0.0.1:${debugPort}/json/version`)).json()).webSocketDebuggerUrl);
+  if (process.argv.includes('--connections-only')) {
+    const { runConnectionBrowserTests } = await import('./connection-browser-tests.mjs');
+    await runConnectionBrowserTests({ controller, connect, origin, until, debugPort });
+  } else {
   const targets = await (await fetch(`http://127.0.0.1:${debugPort}/json`)).json();
   page = await connect(targets.find(target => target.type === 'page').webSocketDebuggerUrl);
   const send = page.send;
@@ -277,8 +287,8 @@ try {
         chatRestRequests.push(url.pathname);
         const isDoctor = url.pathname.startsWith('/api/Doctor/');
         const conversations = isDoctor
-          ? [{ id: 301, doctorId: 37, patientId: 42, fullName: 'Synthetic Patient Name', createdAt: '2026-11-14T10:00:00' }, { id: 808, doctorId: 37, patientId: 91, fullName: '   ', createdAt: '2026-11-14T11:00:00' }]
-          : [{ id: 701, doctorId: 37, patientId: 27, fullName: 'Synthetic Doctor Name', createdAt: '2026-11-14T10:00:00' }, { id: 902, doctorId: 88, patientId: 27, fullName: null, createdAt: '2026-11-14T11:00:00' }];
+          ? [{ id: 301, doctorId: 37, patientId: 42, isActive: true, fullName: 'Synthetic Patient Name', createdAt: '2026-11-14T10:00:00' }, { id: 808, doctorId: 37, patientId: 91, isActive: true, fullName: '   ', createdAt: '2026-11-14T11:00:00' }]
+          : [{ id: 701, doctorId: 37, patientId: 27, isActive: true, fullName: 'Synthetic Doctor Name', createdAt: '2026-11-14T10:00:00' }, { id: 902, doctorId: 88, patientId: 27, isActive: true, fullName: null, createdAt: '2026-11-14T11:00:00' }];
         let data = url.pathname.endsWith('/Chat') ? conversations
           : (isDoctor ? doctorHistory : chatHistory)[Number(url.pathname.split('/').at(-2))];
         if (url.pathname.endsWith('/Messages')) {
@@ -345,6 +355,13 @@ try {
           ...(doctorLinkStatus === 204 ? {} : { body: Buffer.from(JSON.stringify({ message: 'Synthetic doctor link denied' })).toString('base64') }) });
         return;
       }
+      if (process.argv.includes('--medications-only') && /\/api\/(?:Doctor\/Doctor\/PatientDetails\/28|Medications\/patient\/28|Readings\/patient\/28)$/.test(url.pathname)) {
+        const data = url.pathname.includes('/PatientDetails/') ? { fullName: 'Synthetic Patient' }
+          : url.pathname.includes('/Medications/') ? medications : [];
+        await send('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: headers,
+          body: Buffer.from(JSON.stringify({ success: true, data })).toString('base64') });
+        return;
+      }
       if (/^\/api\/Medications\/my(?:\/\d+)?$/.test(url.pathname)) {
         assert.ok(request.headers.Authorization?.startsWith('Bearer '));
         let status = 200;
@@ -363,7 +380,9 @@ try {
           if (status === 200) medications = medications.map(item => item.id === Number(url.pathname.split('/').at(-1)) ? { ...item, ...values } : item);
           body = { success: status === 200, message: status === 200 ? 'Synthetic update saved' : 'Synthetic medication update denied' };
         } else if (request.method === 'POST') {
-          medications.push({ id: 9503, ...JSON.parse(request.postData) });
+          const values = JSON.parse(request.postData);
+          assert.deepEqual(Object.keys(values).sort(), ['dosage', 'frequency', 'name']);
+          medications.push({ id: 9503, ...values, createdAt: '2026-12-03T15:45:00Z' });
           status = 204;
         } else {
           body = { success: true, data: medications };
@@ -456,6 +475,38 @@ try {
   await send('Runtime.enable');
   await send('Fetch.enable', {patterns:[{urlPattern:'*',requestStage:'Request'}]});
   await send('Emulation.setDeviceMetricsOverride', {width:1440,height:900,deviceScaleFactor:1,mobile:false});
+  if (process.argv.includes('--medications-only')) {
+    const { runMedicationBrowserTests } = await import('./medication-browser-tests.mjs');
+    await runMedicationBrowserTests({ evaluate, navigate, login, check, fillField, send });
+  } else {
+  await navigate('/login');
+  await evaluate(`(async () => {
+    const { default: React } = await import('/node_modules/.vite/deps/react.js');
+    const { default: ReactDOM } = await import('/node_modules/.vite/deps/react-dom_client.js');
+    const { default: TemporaryAlert } = await import('/src/components/layout/TemporaryAlert.jsx');
+    const host = document.createElement('div'); host.id = 'feedback-regression'; document.body.append(host);
+    const root = ReactDOM.createRoot(host);
+    window.__feedbackTest = { root, host, closed: 0, render: id => root.render(React.createElement(TemporaryAlert, { key: id, severity: 'error', onClose: () => window.__feedbackTest.closed++ }, 'Synthetic repeated feedback')) };
+    window.__feedbackTest.render(1);
+  })()`);
+  await check(`document.querySelector('#feedback-regression')?.textContent.includes('Synthetic repeated feedback')`, 'temporary dialog feedback appears');
+  await delay(1600);
+  await evaluate(`window.__feedbackTest.render(2)`);
+  await delay(1700);
+  await check(`document.querySelector('#feedback-regression').textContent.includes('Synthetic repeated feedback') && window.__feedbackTest.closed === 0`, 'new identical feedback receives a fresh timer');
+  await evaluate(`window.__feedbackTest.render(2)`);
+  await delay(1700);
+  await check(`!document.querySelector('#feedback-regression').textContent.includes('Synthetic repeated feedback') && window.__feedbackTest.closed === 1`, 'ordinary rerenders do not restart feedback timer');
+  await evaluate(`window.__feedbackTest.render(3)`);
+  await check(`!!document.querySelector('#feedback-regression button')`, 'feedback supports manual dismissal');
+  await evaluate(`document.querySelector('#feedback-regression button').click()`);
+  await delay(3400);
+  await check(`window.__feedbackTest.closed === 2`, 'manual dismissal cancels automatic dismissal');
+  await evaluate(`window.__feedbackTest.render(4)`);
+  await check(`document.querySelector('#feedback-regression').textContent.includes('Synthetic repeated feedback')`, 'subsequent identical error reappears');
+  await evaluate(`window.__feedbackTest.root.unmount(); window.__feedbackTest.host.remove()`);
+  await delay(3200);
+  await check(`window.__feedbackTest.closed === 2`, 'feedback timer is cleaned up on unmount');
   await navigate('/login');
   await evaluate(`import('/src/router.jsx').then(({ default: router }) => router.navigate('/login', { state: { authReason: 'expired' } }))`);
   await check(`document.body.textContent.includes('Your session has expired. Please sign in again.')`, 'session-expired feedback appears');
@@ -1137,6 +1188,8 @@ try {
   console.log('PASS send-code, resend, and password reset use the original request contracts');
   assert.deepEqual(failures,[],'no uncaught browser exceptions or interception errors');
   console.log(`\n${passed} browser checks passed. All API responses were synthetic; no live login requests were sent.`);
+  }
+  }
 } finally {
   if(controller) { try{await controller.send('Browser.close');}catch{ /* Browser may already be closed. */ } }
   page?.close();controller?.close();

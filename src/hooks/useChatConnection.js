@@ -7,6 +7,7 @@ import { getChatUserId } from '../auth/jwt.js';
 import { chatKeys } from '../api/chat.js';
 import { authSession } from '../auth/session.js';
 import useAuth from '../auth/useAuth.js';
+import { refreshConnectionQueries } from './useNotifications.js';
 
 export default function useChatConnection(role = 'Patient') {
   const queryClient = useQueryClient();
@@ -26,7 +27,7 @@ export default function useChatConnection(role = 'Patient') {
       onReconnected: () => {
         if (authSession.getSnapshot().version !== version) return;
         queryClient.invalidateQueries({ queryKey: chatKeys.messageScope(version, role) });
-        queryClient.invalidateQueries({ queryKey: chatKeys.chats(version, role) });
+        refreshConnectionQueries(queryClient, version, role);
       },
       onUnreadCount: count => {
         if (authSession.getSnapshot().version !== version) return;

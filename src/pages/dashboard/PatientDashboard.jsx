@@ -79,7 +79,8 @@ export default function PatientDashboard() {
   const latestPressure = allReadings.find(reading => reading.bloodPressure)?.bloodPressure;
   const latestGlucose = allReadings.find(reading => reading.glucoseReading)?.glucoseReading?.glucoseLevel;
   const readingsThisWeek = allReadings.filter(reading => now - Date.parse(reading.timestamp) <= 7 * DAY).length;
-  const connectedDoctors = (chats.data || []).filter(chat => chat.isActive === true).length;
+  const connectedDoctors = new Set((chats.data || []).filter(chat =>
+    chat?.isActive === true && Number.isSafeInteger(chat.doctorId) && chat.doctorId > 0).map(chat => chat.doctorId)).size;
 
   // Charts use the last 30 days, oldest first.
   const lastMonth = allReadings.filter(reading => now - Date.parse(reading.timestamp) <= 30 * DAY).reverse();
