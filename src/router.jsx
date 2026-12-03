@@ -1,39 +1,19 @@
+import { Register, SendCode, ResetPassword, DoctorRegister, ResubmitCertificate, PatientDashboard, DoctorDashboard, AdminDashboard, AdminUsers, AdminAddDoctor, AdminAuditLogs, AdminProfile, DoctorApprovals, HealthReadings, ChatPage, Medications, AvailableDoctors, MyDoctors, MyPatients, PatientDetails, DoctorProfile, PatientProfile, PatientLayout, DoctorLayout, AdminLayout } from './pages/LazyPages.jsx';
+import { Suspense } from 'react';
+import PageLoader from './components/layout/PageLoader.jsx';
+import PageLoadError from './components/layout/PageLoadError.jsx';
 import { createBrowserRouter } from 'react-router-dom';
 import Authlayout from './layouts/Authlayout';
-import Register from './pages/register/Register';
 import Login from './pages/login/Login';
-import SendCode from './pages/sendcode/SendCode';
-import ResetPassword from './pages/reset/ResetPassword';
-import DoctorRegister from './pages/docregister/DoctorRegister';
-import ResubmitCertificate from './pages/docregister/ResubmitCertificate';
-import PatientLayout from './layouts/PatientLayout';
-import DoctorLayout from './layouts/DoctorLayout';
-import AdminLayout from './layouts/AdminLayout';
 import DashboardPlaceholder from './pages/dashboard/DashboardPlaceholder';
-import PatientDashboard from './pages/dashboard/PatientDashboard';
-import DoctorDashboard from './pages/dashboard/DoctorDashboard';
-import AdminDashboard from './pages/dashboard/AdminDashboard';
-import AdminUsers from './pages/dashboard/AdminUsers';
-import AdminAddDoctor from './pages/dashboard/AdminAddDoctor';
-import AdminAuditLogs from './pages/dashboard/AdminAuditLogs';
-import AdminProfile from './pages/dashboard/AdminProfile';
-import DoctorApprovals from './pages/doctors/DoctorApprovals.jsx';
 import AccessDenied from './pages/dashboard/AccessDenied';
 import NotFound from './pages/NotFound';
 import ProtectedRoute from './auth/ProtectedRoute';
-import HealthReadings from './pages/readings/HealthReadings';
-import ChatPage from './pages/chat/ChatPage.jsx';
-import Medications from './pages/medications/Medications.jsx';
-import AvailableDoctors from './pages/doctors/AvailableDoctors.jsx';
-import MyDoctors from './pages/doctors/MyDoctors.jsx';
-import MyPatients from './pages/patients/MyPatients.jsx';
-import PatientDetails from './pages/patients/PatientDetails.jsx';
-import DoctorProfile from './pages/doctors/DoctorProfile.jsx';
-import PatientProfile from './pages/patients/PatientProfile.jsx';
 
 const router = createBrowserRouter([
   {
     path: '/',
+    errorElement: <PageLoadError />,
     element: <Authlayout />,
     children: [
       { path: '/register', element: <Register /> },
@@ -47,11 +27,12 @@ const router = createBrowserRouter([
   },
   {
     path: '/patient',
+    errorElement: <PageLoadError />,
     children: [
       {
         element: (
           <ProtectedRoute role="Patient">
-            <PatientLayout />
+            <Suspense fallback={<PageLoader />}><PatientLayout /></Suspense>
           </ProtectedRoute>
         ),
         children: [
@@ -78,11 +59,12 @@ const router = createBrowserRouter([
   },
   {
     path: '/doctor',
+    errorElement: <PageLoadError />,
     children: [
       {
         element: (
           <ProtectedRoute role="Doctor">
-            <DoctorLayout />
+            <Suspense fallback={<PageLoader />}><DoctorLayout /></Suspense>
           </ProtectedRoute>
         ),
         children: [
@@ -105,11 +87,12 @@ const router = createBrowserRouter([
   },
   {
     path: '/admin',
+    errorElement: <PageLoadError />,
     children: [
       {
         element: (
           <ProtectedRoute role="Admin">
-            <AdminLayout />
+            <Suspense fallback={<PageLoader />}><AdminLayout /></Suspense>
           </ProtectedRoute>
         ),
         children: [

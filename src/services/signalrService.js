@@ -219,10 +219,12 @@ export function createChatService({ store = authSession, createConnection = buil
 }
 
 // A small hub for notifications: it also listens for ForceLogout.
-export function createNotificationService({ store = authSession, createConnection = accessTokenFactory => buildConnection(accessTokenFactory, NOTIFICATION_HUB_URL) } = {}) {
+export function createNotificationService({ store = authSession, createConnection = accessTokenFactory => buildConnection(accessTokenFactory, NOTIFICATION_HUB_URL), scheduleRetry = setTimeout, cancelRetry = clearTimeout } = {}) {
   const consumers = new Set();
   let entry = null;
   let unsubscribeAuth;
+  let stopping = Promise.resolve();
+  const retryDelays = [1000, 3000, 5000];
 
   function isCurrent(candidate) {
     return entry === candidate && consumers.size > 0 &&
@@ -233,9 +235,34 @@ export function createNotificationService({ store = authSession, createConnectio
     const old = entry;
     entry = null;
     if (!old) return;
+    cancelRetry(old.retryTimer);
     old.connection.off('ReceiveNotification', old.receive);
     old.connection.off('ForceLogout', old.forceLogout);
-    old.connection.stop().catch(() => {});
+    stopping = Promise.all([stopping, old.connection.stop().catch(() => {}), old.startPromise]).then(() => undefined);
+  }
+
+  function start(candidate) {
+    if (!isCurrent(candidate) || candidate.startPromise || candidate.connection.state !== signalR.HubConnectionState.Disconnected) return;
+    const previousStop = stopping;
+    candidate.startPromise = (async () => {
+      await previousStop;
+      try {
+        if (!isCurrent(candidate)) return;
+        await candidate.connection.start();
+        // Recover events missed before the first successful connection.
+        if (isCurrent(candidate) && candidate.retries > 0) consumers.forEach(consumer => consumer.onReconnected?.());
+      } catch {
+        if (isCurrent(candidate) && candidate.retries < retryDelays.length) {
+          const delay = retryDelays[candidate.retries++];
+          candidate.retryTimer = scheduleRetry(() => {
+            candidate.retryTimer = null;
+            start(candidate);
+          }, delay);
+        }
+      } finally {
+        candidate.startPromise = null;
+      }
+    })();
   }
 
   function syncSession() {
@@ -247,7 +274,7 @@ export function createNotificationService({ store = authSession, createConnectio
     }
     if (entry?.version === version) return;
     dispose();
-    const candidate = { version };
+    const candidate = { version, retries: 0, retryTimer: null, startPromise: null };
     candidate.connection = createConnection(() => {
       if (!isCurrent(candidate)) throw new Error('Your notification session has ended.');
       return store.getValidSession().token;
@@ -266,8 +293,7 @@ export function createNotificationService({ store = authSession, createConnectio
     candidate.connection.onreconnected(() => {
       if (isCurrent(candidate)) consumers.forEach(consumer => consumer.onReconnected?.());
     });
-    // Notifications are still polled, so a failed start is not shown to the user.
-    candidate.connection.start().catch(() => {});
+    start(candidate);
   }
 
   function acquire(consumer) {

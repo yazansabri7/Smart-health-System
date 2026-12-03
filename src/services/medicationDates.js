@@ -1,22 +1,12 @@
+import { compareBackendTimestamps, parseBackendTimestamp } from './backendTimestamps.js';
+
 const dateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
-function creationTime(value) {
-  return typeof value === 'string' && value.trim() ? Date.parse(value) : NaN;
-}
-
 export function sortMedicationsNewestFirst(medications) {
-  return [...medications].sort((first, second) => {
-    const firstTime = creationTime(first.createdAt);
-    const secondTime = creationTime(second.createdAt);
-    const firstValid = Number.isFinite(firstTime);
-    const secondValid = Number.isFinite(secondTime);
-    if (!firstValid) return secondValid ? 1 : 0;
-    if (!secondValid) return -1;
-    return secondTime - firstTime;
-  });
+  return [...medications].sort((first, second) => compareBackendTimestamps(second.createdAt, first.createdAt));
 }
 
 export function formatMedicationCreatedAt(value) {
-  const time = creationTime(value);
-  return Number.isFinite(time) ? dateFormatter.format(new Date(time)) : null;
+  const date = parseBackendTimestamp(value);
+  return date ? dateFormatter.format(date) : null;
 }

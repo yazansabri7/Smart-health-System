@@ -11,6 +11,7 @@ import useUnreadCount from '../../hooks/useUnreadCount.js';
 import useMarkNotificationRead from '../../hooks/useMarkNotificationRead.js';
 import DashboardCard from './DashboardCard.jsx';
 import StatCard from './StatCard.jsx';
+import { compareBackendTimestamps, parseBackendTimestamp } from '../../services/backendTimestamps.js';
 
 const dateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 const todayFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: 'full' });
@@ -54,7 +55,7 @@ function getBmiGroup(patient) {
 
 // Today shows the time, any other day shows the date (in local time).
 function formatChatTime(value, now) {
-  const date = value ? new Date(value) : null;
+  const date = parseBackendTimestamp(value);
   if (!date || Number.isNaN(date.getTime())) return '';
   return date.toDateString() === new Date(now).toDateString() ? timeFormatter.format(date) : dayFormatter.format(date);
 }
@@ -75,7 +76,7 @@ export default function DoctorDashboard() {
   const name = profile.data?.fullName?.trim().replace(/^dr\.?\s+/i, '') || '';
   const patientList = patients.data || [];
   const alerts = [...(notifications.data?.items || [])]
-    .sort((a, b) => (b.type === 2) - (a.type === 2) || Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    .sort((a, b) => (b.type === 2) - (a.type === 2) || compareBackendTimestamps(b.createdAt, a.createdAt) || b.id - a.id)
     .slice(0, 5);
   const highRiskAlerts = (notifications.data?.items || []).filter(item => item.type === 2 && item.isRead === false).length;
 
@@ -174,7 +175,7 @@ export default function DoctorDashboard() {
                     {notification.type === 2 && <Chip size="small" color="error" label="Critical" />}
                   </Stack>
                   <Typography variant="body2" color="text.secondary" noWrap>{notification.message}</Typography>
-                  <Typography variant="caption" color="text.secondary">{dateFormatter.format(new Date(notification.createdAt))}</Typography>
+                  {parseBackendTimestamp(notification.createdAt) && <Typography variant="caption" color="text.secondary">{dateFormatter.format(parseBackendTimestamp(notification.createdAt))}</Typography>}
                 </Box>
               </ButtonBase>
             ))}

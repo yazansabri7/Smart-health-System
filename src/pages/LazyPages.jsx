@@ -1,0 +1,27 @@
+import { lazy } from 'react';
+
+export const Register = lazy(() => import('./register/Register.jsx'));
+export const SendCode = lazy(() => import('./sendcode/SendCode.jsx'));
+export const ResetPassword = lazy(() => import('./reset/ResetPassword.jsx'));
+export const DoctorRegister = lazy(() => import('./docregister/DoctorRegister.jsx'));
+export const ResubmitCertificate = lazy(() => import('./docregister/ResubmitCertificate.jsx'));
+export const PatientDashboard = lazy(() => import('./dashboard/PatientDashboard.jsx'));
+export const DoctorDashboard = lazy(() => import('./dashboard/DoctorDashboard.jsx'));
+export const AdminDashboard = lazy(() => import('./dashboard/AdminDashboard.jsx'));
+export const AdminUsers = lazy(() => import('./dashboard/AdminUsers.jsx'));
+export const AdminAddDoctor = lazy(() => import('./dashboard/AdminAddDoctor.jsx'));
+export const AdminAuditLogs = lazy(() => import('./dashboard/AdminAuditLogs.jsx'));
+export const AdminProfile = lazy(() => import('./dashboard/AdminProfile.jsx'));
+export const DoctorApprovals = lazy(() => import('./doctors/DoctorApprovals.jsx'));
+export const HealthReadings = lazy(() => import('./readings/HealthReadings.jsx'));
+export const ChatPage = lazy(() => import('./chat/ChatPage.jsx'));
+export const Medications = lazy(() => import('./medications/Medications.jsx'));
+export const AvailableDoctors = lazy(() => import('./doctors/AvailableDoctors.jsx'));
+export const MyDoctors = lazy(() => import('./doctors/MyDoctors.jsx'));
+export const MyPatients = lazy(() => import('./patients/MyPatients.jsx'));
+export const PatientDetails = lazy(() => import('./patients/PatientDetails.jsx'));
+export const DoctorProfile = lazy(() => import('./doctors/DoctorProfile.jsx'));
+export const PatientProfile = lazy(() => import('./patients/PatientProfile.jsx'));
+export const PatientLayout = lazy(() => import('../layouts/PatientLayout.jsx'));
+export const DoctorLayout = lazy(() => import('../layouts/DoctorLayout.jsx'));
+export const AdminLayout = lazy(() => import('../layouts/AdminLayout.jsx'));

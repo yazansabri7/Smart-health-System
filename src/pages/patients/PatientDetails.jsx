@@ -64,11 +64,11 @@ export default function PatientDetails() {
       ) : (
         <Stack spacing={3}>
           <Paper variant="outlined" sx={{ p: 3, borderRadius: 3 }}>
-            <Stack direction="row" spacing={2} alignItems="center">
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ xs: 'flex-start', sm: 'center' }}>
               <Avatar src={patient.profilePicture || undefined} alt={name || 'Patient'} sx={{ width: 64, height: 64, bgcolor: 'action.selected', color: 'primary.main' }}>{initials || '?'}</Avatar>
               {name && <Typography component="h3" variant="h5" sx={{ overflowWrap: 'anywhere', minWidth: 0, flex: 1 }}>{name}</Typography>}
               <Button variant="outlined" color="error" startIcon={<MaterialIcon name="person_remove" />}
-                onClick={() => { request.reset(); setConfirmOpen(true); }} sx={{ borderRadius: 3, ml: 'auto' }}>
+                onClick={() => { request.reset(); setConfirmOpen(true); }} sx={{ borderRadius: 3, ml: { sm: 'auto' }, width: { xs: '100%', sm: 'auto' } }}>
                 Remove patient
               </Button>
             </Stack>

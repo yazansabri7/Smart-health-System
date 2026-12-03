@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AxiosError } from 'axios';
-import { ROLE_HOME, tokenFromResponse, validateToken } from '../src/auth/jwt.js';
+import { AUTH_MESSAGES, ROLE_HOME, tokenFromResponse, validateToken } from '../src/auth/jwt.js';
 import { createSessionStore } from '../src/auth/session.js';
 import { signIn } from '../src/auth/login.js';
 import { createApiClient } from '../src/api/client.js';
@@ -294,9 +294,9 @@ for (const [message, code] of [
         if (status === 400) throw { response: { status, data } };
         return { data };
       } };
-      // The new backend messages (and unknown ones) are shown as they are.
-      const showsBackendMessage = ['pending', 'rejected', 'blocked'].includes(code) || message.startsWith('Please confirm your email first') || message.startsWith('Internal');
-      await assert.rejects(signIn({}, client, store), error => error.code === code && (!showsBackendMessage || error.message === message));
+      // Only recognized account-status messages may supply user-facing details.
+      const showsBackendMessage = ['pending', 'rejected', 'blocked'].includes(code) || message.startsWith('Please confirm your email first');
+      await assert.rejects(signIn({}, client, store), error => error.code === code && error.message === (showsBackendMessage ? message : AUTH_MESSAGES[code]));
       assert.equal(storage.getItem('authToken'), null);
       assert.equal(store.getSnapshot().session, null);
       assert.equal(requests, 1);

@@ -1,6 +1,6 @@
 import TemporaryAlert from '../../components/layout/TemporaryAlert.jsx';
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import {
   Box,
@@ -25,7 +25,7 @@ import {
   Fade,
 } from "@mui/material";
 
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 import { registerSchema } from "../../validations/authSchemas";
 import { yupResolver } from "@hookform/resolvers/yup";
@@ -183,31 +183,32 @@ export default function Register() {
 
   const {
     register,
+    control,
     handleSubmit,
-    watch,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: yupResolver(registerSchema),
     mode: "onBlur",
   });
 
+  useEffect(() => {
+    if (!openSuccess) return;
+    const timer = setTimeout(() => navigate("/login"), 10000);
+    return () => clearTimeout(timer);
+  }, [openSuccess, navigate]);
+
   async function handleRegister(data) {
     try {
       await request.mutateAsync(data);
       setOpenSuccess(true);
-
-      setTimeout(() => {
-        navigate("/login");
-      }, 10000);
-
     } catch {
       setServerError("Registeration Failed ");
     }
   }
 
   // Visual indicators only
-  const password = watch("password") || "";
-  const confirmPassword = watch("confirmPassword") || "";
+  const password = useWatch({ control, name: "password" }) || "";
+  const confirmPassword = useWatch({ control, name: "confirmPassword" }) || "";
 
   const passwordChecks = [
     password.length >= 6,
@@ -426,6 +427,7 @@ export default function Register() {
                     {...getFieldProps("fullName")}
                     placeholder="Eleanor Vance"
                     slotProps={{
+                      htmlInput: { 'aria-label': 'Full name' },
                       input: getIconAdornment("person"),
                     }}
                   />
@@ -440,6 +442,7 @@ export default function Register() {
                     {...getFieldProps("userName")}
                     placeholder="eleanor.vance"
                     slotProps={{
+                      htmlInput: { 'aria-label': 'Username' },
                       input: getIconAdornment("alternate_email"),
                     }}
                   />
@@ -454,6 +457,7 @@ export default function Register() {
                     type="email"
                     placeholder="you@example.com"
                     slotProps={{
+                      htmlInput: { 'aria-label': 'Email address' },
                       input: getIconAdornment("mail"),
                     }}
                   />
@@ -469,6 +473,7 @@ export default function Register() {
                     type="tel"
                     placeholder="Phone number"
                     slotProps={{
+                      htmlInput: { 'aria-label': 'Phone number' },
                       input: getIconAdornment("call"),
                     }}
                   />
@@ -492,6 +497,7 @@ export default function Register() {
                       {...getFieldProps("dateOfBirth")}
                       type="date"
                       slotProps={{
+                      htmlInput: { 'aria-label': 'Date of birth' },
                         input: getIconAdornment("calendar_today"),
                       }}
                     />
@@ -507,6 +513,7 @@ export default function Register() {
                       select
                       defaultValue=""
                       slotProps={{
+                        select: { inputProps: { "aria-label": "Gender" } },
                         input: getIconAdornment("wc"),
                       }}
                     >
@@ -525,6 +532,7 @@ export default function Register() {
                     {...getFieldProps("city")}
                     placeholder="Your city"
                     slotProps={{
+                      htmlInput: { 'aria-label': 'City' },
                       input: getIconAdornment("location_city"),
                     }}
                   />
@@ -570,6 +578,7 @@ export default function Register() {
                     {...getFieldProps("age")}
                     placeholder="32"
                     slotProps={{
+                      htmlInput: { 'aria-label': 'Age' },
                       input: getIconAdornment("cake"),
                     }}
                   />
@@ -584,6 +593,7 @@ export default function Register() {
                     {...getFieldProps("height")}
                     placeholder="178"
                     slotProps={{
+                      htmlInput: { 'aria-label': 'Height' },
                       input: getIconAdornment("height"),
                     }}
                   />
@@ -598,6 +608,7 @@ export default function Register() {
                     {...getFieldProps("weight")}
                     placeholder="70"
                     slotProps={{
+                      htmlInput: { 'aria-label': 'Weight' },
                       input: getIconAdornment("monitor_weight"),
                     }}
                   />
@@ -623,6 +634,7 @@ export default function Register() {
                     type={showPassword ? "text" : "password"}
                     placeholder="Create a secure password"
                     slotProps={{
+                      htmlInput: { 'aria-label': 'Password' },
                       input: {
                         ...getIconAdornment("lock"),
                         endAdornment: (
@@ -733,6 +745,7 @@ export default function Register() {
                     }
                     placeholder="Confirm your password"
                     slotProps={{
+                      htmlInput: { 'aria-label': 'Confirm password' },
                       input: {
                         ...getIconAdornment("lock_reset"),
                         endAdornment: (

@@ -1,139 +1,141 @@
-﻿# SmartDHP healthcare frontend
+# SmartDHP — Connected Healthcare
 
-React + Vite, Material UI, React Router, Axios, TanStack React Query,
-React Hook Form, and Yup. The Patient, Doctor, and Admin workspaces share
-one responsive dashboard layout.
+SmartDHP is a React frontend for connecting patients, doctors, and administrators in one healthcare workspace. It supports recorded health readings, prescription information, care-team relationships, and real-time conversations. It does not replace professional medical advice.
 
-## Run
+## Implemented features
 
-```powershell
-npm install
+- **Patients:** health reading history and CRUD, optional blood pressure/glucose measurements, medication CRUD with server creation dates, Available Doctors and My Doctors, doctor linking/removal, chat, notifications, profile editing, and profile picture upload/removal.
+- **Doctors:** connected patient directory, patient details with read-only readings and medications, patient removal, patient chat, notifications, profile editing, and profile picture upload/removal.
+- **Admins:** dashboard statistics, doctor approval/rejection and certificate review, doctor creation, user management, connection removal, audit logs, notifications, and profile management.
+- **Public account flows:** patient/doctor registration, login, confirmation-email resend, certificate resubmission, reset-code requests, and password reset.
+- Shared responsive MUI navigation, dashboard light/dark mode, three-second temporary feedback, persistent loading/error states, and role-protected routes.
+
+**Deferred:** AI Predictions and Patient Alerts remain placeholders. No HealthAnalysis integration, AI-generated recommendations, or new medical risk classification is implemented. Task 08 has not started.
+
+## Technology
+
+React 19, Vite 8, Material UI/Emotion and MUI X Charts, React Router, Axios, TanStack React Query, React Hook Form, Yup, and Microsoft SignalR. Refer to `package.json` and `package-lock.json` for installed versions.
+
+The current authentication store uses `useSyncExternalStore`; it is not a separate copy of server data in Zustand. React Query manages server state, while forms and local dialogs use React Hook Form and component state.
+
+## Setup
+
+Node.js 24 and npm are the tested environment. From the repository root:
+
+```sh
+npm ci
 npm run dev
 ```
 
-`.env` uses `VITE_BASE_URL` for the existing API address. Restart Vite after
-changing an environment variable. The API address itself was not changed.
+Configure the public `VITE_BASE_URL` variable in `.env` or an ignored `.env.local`. Obtain the correct API base URL, ending in `/api`, from the backend team. Restart Vite after changing it.
 
-## Important files
+Vite exposes `VITE_*` variables in the browser bundle. Never put passwords, private keys, tokens, or other secrets in these variables. The currently tracked `.env` contains public API configuration, not a secret store.
 
-| File | What it does |
+## Commands
+
+| Command | Purpose |
 | --- | --- |
-| `src/router.jsx` | Lists every public, dashboard, wildcard, and Unauthorized route explicitly. |
-| `src/auth/ProtectedRoute.jsx` | Reads `authToken`, validates it, compares roles, and renders its children only when allowed. |
-| `src/auth/jwt.js` | Shared JWT structure, expiration, and role checks used by Login and the route guard. |
-| `src/auth/login.js` | Validates the login response, maps safe backend errors, saves the session, and returns its dashboard path. |
-| `src/auth/session.js` | Keeps the session synchronized with localStorage, handles logout/expiration, and clears the actual QueryClient. |
-| `src/auth/useAuth.js` | Subscribes React components to the same session that Axios uses. |
-| `src/api/client.js` | One Axios instance with the API base URL, JWT header, and HTTP 401/403 handling. |
-| `src/api/account.js` | Five short account API functions with visible methods and endpoint paths. |
-| `src/api/queryClient.js` | The shared React Query client; automatic retries are disabled. |
-| `src/main.jsx` | Provides that QueryClient to the application. |
-| `src/pages/login/Login.jsx` | Existing login design, form validation, mutation, loading state, and safe alerts. |
-| `src/pages/register/Register.jsx` | Patient registration form and its existing success dialog/redirect. |
-| `src/pages/docregister/DoctorRegister.jsx` | Doctor registration form, specialization, and success dialog. |
-| `src/pages/sendcode/SendCode.jsx` | Sends/resends reset codes and carries the email to Reset Password. |
-| `src/pages/reset/ResetPassword.jsx` | Handles code entry, keyboard/paste behavior, and the password-reset mutation. |
-| `src/validations/authSchemas.js` | Existing Yup schemas and messages, unchanged. |
-| `src/layouts/DashboardLayout.jsx` | Existing sidebar, navbar, responsive drawers, theme controls, and nested Outlet. |
-| `src/config/navigation.js` | Role-specific sidebar items; these no longer generate routes. |
-| `src/config/theme.js` | Existing dashboard theme, reused by the 403/404 screens. |
-| `src/pages/NotFound.jsx` | Frontend 404 screen for unknown URLs. |
-| `src/pages/dashboard/AccessDenied.jsx` | Public `/unauthorized` screen, containing no protected dashboard content. |
-| `src/components/layout/ErrorPage.jsx` | The small shared MUI presentation for both error screens. |
+| `npm run dev` | Vite development server |
+| `npm run build` | Production output in `dist/` |
+| `npm run preview` | Local preview of an existing production build |
+| `npm run lint` | ESLint |
+| `npm test` | Complete Node test suite |
+| `npm run test:browser` | Complete headless browser regression |
+| `npm audit --omit=dev` | Production dependency audit |
+| `npm audit` | Full dependency audit, including development tooling |
 
-## Login and route protection
+Production hosting must serve `index.html` for frontend routes, including direct dashboard URLs. Configure this in the chosen host; this repository does not document a confirmed public deployment URL.
 
-1. The form validates with `useForm`, `yupResolver`, and the existing Yup schema.
-2. Its `useMutation` calls the login logic with form data.
-3. `loginUser` sends one POST to `/Account/Login` through the Axios instance.
-4. Login requires `success: true` and a structurally valid, unexpired token with
-   exactly one supported role. It saves only that validated token as `authToken`.
-5. Login navigates with `replace: true` to `/patient`, `/doctor`, or `/admin`.
+## Browser and focused tests
 
-`ProtectedRoute` uses the same JWT validator. It reads the stored token, then
-uses ordinary conditions:
+Browser tests require Chrome or Edge, or the `CHROME_PATH` environment variable pointing to a compatible browser executable. The existing CDP harness intercepts external HTTP requests and uses synthetic accounts, medical records, and SignalR events. Do not substitute production credentials or real patient data.
 
-- No valid token: `/login`.
-- Valid token, wrong required role: `/unauthorized`.
-- Valid token and matching role: render the supplied children.
-
-A small synchronization effect keeps the existing session store and Axios in
-agreement with storage before rendering dashboard content. Role claims support
-ASP.NET Core's URI claim, `role`, `roles`, arrays, and comma-separated strings.
-Missing, malformed, unsupported, conflicting, and expired claims remain rejected.
-
-Refresh restores the saved session. Logout, expiry, and a matching HTTP 401
-response clear authentication and the query cache. HTTP 403 shows Unauthorized
-without changing the user's role. Existing version checks keep old requests from
-changing a newer user's session.
-
-Invalid credentials and locked accounts use error alerts; unconfirmed email uses
-a warning. Unknown failures and network errors use the existing safe messages.
-There are no client-side attempt counters or automatic login retries.
-
-## React Query and Yup have different jobs
-
-- React Query manages requests through `useMutation` and `mutateAsync`.
-- React Hook Form manages fields, errors, and submission state.
-- Yup validates exactly the same fields and rules as before.
-- The form's existing `isSubmitting` stays active while `mutateAsync` is awaited,
-  preserving button disabling, loading indicators, dialogs, and try/catch handling.
-
-There are currently no implemented GET/data-fetching pages. No artificial GET
-request was added to a placeholder just to use `useQuery`. Future real GET
-features should use `useQuery` with this same QueryClient.
-
-Mutation retries are disabled. Offline requests still attempt once and show the
-existing network error rather than being silently queued. Request/cache state
-is not persisted to browser storage. Only the existing JWT and theme preference
-use localStorage.
-
-## Real account endpoints
-
-All functions below are in `src/api/account.js` and use the same Axios instance.
-
-| Function | Method and endpoint | Consumer |
-| --- | --- | --- |
-| `loginUser(data)` | POST `/Account/Login` | `auth/login.js`, called by `Login.jsx` |
-| `registerPatient(data)` | POST `/Account/RegisterPatient` | `Register.jsx` |
-| `registerDoctor(data)` | POST `/Account/RegisterDoctor` | `DoctorRegister.jsx` |
-| `sendCode(data)` | POST `/Account/SendCode` | `SendCode.jsx`, including resend |
-| `resetPassword(data)` | PATCH `/Account/ResetPassword` | `ResetPassword.jsx` |
-
-## 404 and 403 screens
-
-Unknown top-level URLs show `404 — Page Not Found` and keep their URL. Unknown
-Patient/Doctor/Admin child routes check authentication and role first. Only an
-authorized user sees that role's wildcard 404; no dashboard shell is displayed.
-A wrong-role visitor goes to `/unauthorized`, and an unauthenticated visitor goes
-to Login.
-
-`/unauthorized` shows `403 — Access Denied`. Both error pages have a working
-`Go to Login` link and use the existing light/dark theme. These are frontend
-screens, not evidence of HTTP status codes returned by the hosting server.
-
-## Checks
-
-```powershell
-npm run lint
-npm run build
-npm test
-npm run test:browser
+```sh
+node --test tests/auth.test.mjs tests/security.test.mjs tests/query-client.test.mjs
+node --test tests/notification-recovery.test.mjs
+npm run test:browser -- --registration-only
+npm run test:browser -- --notifications-only
+npm run test:browser -- --notification-pagination-only
+npm run test:browser -- --readings-pagination-only
+npm run test:browser -- --dashboard-only
+npm run test:browser -- --connections-only
+npm run test:browser -- --medications-only
+npm run test:browser -- --chat-only
+npm run test:browser -- --polish-only
 ```
 
-Tests use synthetic JWTs, Axios adapters, and intercepted browser responses.
-No live backend login, registration, or password-reset requests are sent. Browser
-tests require Chrome/Edge or `CHROME_PATH`. Optional screenshot comparisons use
-`REFACTOR_SNAPSHOTS` and `REFACTOR_COMPARE=1` under matching browser/font conditions.
+The polish suite checks six viewport widths and both dashboard themes, and writes synthetic screenshots/findings under the operating system temporary directory `smartdhp-task07-visual`. Public authentication pages preserve their existing light design. These checks are not a complete accessibility or WCAG audit.
 
-The existing visible-password toggle behavior and page-local styling are
-preserved. Yup was not replaced with Zod. No new dashboard features or backend
-changes are included.
+For production chunk loading and direct-route checks, build first, then run:
 
-JWT signature verification, server-side roles/ownership, account lockout rules,
-and Doctor approval remain backend responsibilities, not client-side guarantees.
-A Doctor role alone does not confirm approval. See `docs/authentication.md` for
-additional authentication details.
+```sh
+npm run build
+npm run test:browser -- --production-only
+```
 
-React Query references: [mutations](https://tanstack.com/query/latest/docs/framework/react/guides/mutations),
-[QueryClient](https://tanstack.com/query/latest/docs/reference/QueryClient).
+Optional existing screenshot comparisons use `REFACTOR_SNAPSHOTS` and `REFACTOR_COMPARE=1` with matching browser/font conditions. External fonts are blocked in mocked tests, so screenshots show font-failure layout behavior rather than production font fidelity.
+
+## Project structure
+
+| Location | Responsibility |
+| --- | --- |
+| `src/router.jsx` | Public and role-protected routes, including safe page-load errors |
+| `src/pages/LazyPages.jsx` | Lazy page/layout imports; protected components render after the route guard |
+| `src/layouts/` | Shared authentication and role dashboard layouts |
+| `src/pages/` | Authentication, dashboards, readings, medications, directories, profiles, and chat UI |
+| `src/components/` | Shared navigation, feedback, loading, profile picture, and presentation components |
+| `src/hooks/` | React Query fetching, mutations, invalidation, and connection subscriptions |
+| `src/api/` | Shared authenticated Axios client and existing API helpers |
+| `src/auth/` | Session lifecycle, JWT parsing, login errors, and route protection |
+| `src/services/` | SignalR lifecycle, cache synchronization, timestamps, and reading/medication utilities |
+| `src/validations/` | Yup schemas |
+| `src/config/` | MUI theme, authentication colors, and role navigation |
+| `tests/` | Node regressions and synthetic fixtures |
+| `scripts/` | Existing browser harness and focused scenarios |
+| `docs/authentication.md` | Additional authentication reference; current source is authoritative |
+
+## Authentication and cache isolation
+
+The Axios client reuses the configured API base URL and attaches the current JWT Bearer token to authenticated requests. Public-auth requests omit that header. Login requires the confirmed success/token contract and checks JWT structure, expiry, and role claims. Frontend parsing does not cryptographically verify a JWT signature; the backend must do that.
+
+Access and refresh tokens are stored in localStorage under the existing contract. This permits refresh restoration but exposes them to JavaScript if XSS occurs. No HttpOnly-cookie migration is implemented.
+
+Requests and refreshes are tied to a session version. Concurrent 401s share a refresh for that session, retries are bounded, and obsolete requests cannot replay under another account or publish successful responses into the new session. Logout and account changes clear the shared query cache. HTTP 403 preserves the authenticated role while showing the access-denied screen.
+
+Sensitive query keys include the session version and patient ID where appropriate. Admin list placeholders remain within their session. Removing a doctor-patient connection resets affected medical caches immediately, including active observers; renewed requests must pass backend authorization. Mutation success invalidates related existing queries without reloading the application.
+
+## SignalR and server-state synchronization
+
+Chat and notification hubs are derived from the configured API host at `/hubs/chat` and `/hubs/notifications`. Token factories use the current authenticated session. Listeners are attached before startup and removed when the session or consumers end. Previous-session events are ignored.
+
+Notification startup allows the initial attempt plus three delayed retries at 1, 3, and 5 seconds. Attempts share one connection, stop after the limit, and are canceled on logout/unmount. Successful initial recovery triggers existing query synchronization. Established-connection automatic reconnection remains supported. This is connection recovery, not API polling.
+
+Chat retains dynamic conversation IDs, message history, sending, receiving, and read receipts. Notifications retain cursor precision, infinite pagination, and authoritative unread counts. The existing authenticated unread-count refresh interval remains unchanged; no new polling was added.
+
+Reading history remains paginated. Dashboard statistics cover the complete supported 30-day window, with a maximum of 50 requests and an explicit error instead of incomplete statistics. Medication creation dates come from the backend; editing does not fabricate a new creation date.
+
+## Backend documentation and limitations
+
+**API documentation link:** pending a confirmed URL from the backend team. No Swagger/deployment URL is assumed.
+
+The following contracts still require backend confirmation:
+
+1. Patient gender serialization.
+2. Admin doctor-status serialization.
+3. Available Doctors response wrapper.
+4. Patient Profile response wrapper.
+5. Legacy medication endpoint ownership.
+6. Email-confirmation ownership.
+7. Missing Admin endpoint documentation.
+
+Working integrations are preserved while these questions remain open. Synthetic frontend tests do not prove server-side JWT verification, account approval enforcement, record ownership, revocation, certificate access, upload content validation, or SignalR group authorization. These require an authorized backend test environment. SignalR transports can use access-token query parameters; backend/proxy logs must redact them.
+
+Existing browser-side file MIME/size validation is usability protection, not proof of secure server uploads. Known account/business error messages must be safe for display and contain no internal diagnostics.
+
+The Task 06 production dependency audit reported zero vulnerabilities; seven moderate findings remained in the development-only ESLint/minimatch chain. Re-run the audits for current results. No forced or major dependency upgrades are part of Task 07.
+
+## Performance and presentation
+
+Pages and role layouts load on demand using React lazy/Suspense. Existing role guards remain outside protected lazy layouts, and page-level loading indicators preserve the dashboard shell. A failed page import has a safe reload/login screen without exposing an error stack.
+
+Charts remain page-specific. Build measurements compare total JavaScript, initial HTML module dependencies, largest chunks, and gzip sizes; smaller initial downloads do not by themselves establish a measured runtime speed improvement.

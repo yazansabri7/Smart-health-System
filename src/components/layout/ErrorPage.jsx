@@ -2,7 +2,7 @@ import { Box, Button, GlobalStyles, Paper, ThemeProvider, Typography } from '@mu
 import { Link } from 'react-router-dom';
 import { createDashboardTheme } from '../../config/theme.js';
 
-export default function ErrorPage({ title, message, onGoToLogin }) {
+export default function ErrorPage({ title, message, onGoToLogin, onRetry }) {
   let mode = 'light';
   try {
     if (localStorage.getItem('dashboard-color-mode') === 'dark') {
@@ -29,7 +29,10 @@ export default function ErrorPage({ title, message, onGoToLogin }) {
           <Typography variant="overline" color="primary.main" sx={{ display: 'block', mb: 3 }}>SmartDHP / Healthcare workspace</Typography>
           <Typography component="h1" variant="h4" sx={{ fontWeight: 700, mb: 2 }}>{title}</Typography>
           <Typography color="text.secondary" sx={{ mb: 3 }}>{message}</Typography>
-          <Button component={Link} to="/login" variant="contained" onClick={onGoToLogin}>Go to Login</Button>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, justifyContent: 'center' }}>
+            {onRetry && <Button variant="outlined" onClick={onRetry}>Reload page</Button>}
+            <Button component={Link} to="/login" variant="contained" onClick={onGoToLogin}>Go to Login</Button>
+          </Box>
         </Paper>
       </Box>
     </ThemeProvider>

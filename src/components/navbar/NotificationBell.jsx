@@ -9,6 +9,7 @@ import useNotifications, { getNotificationTarget } from '../../hooks/useNotifica
 import useUnreadCount from '../../hooks/useUnreadCount.js';
 import useMarkNotificationRead from '../../hooks/useMarkNotificationRead.js';
 import useMarkAllNotificationsRead from '../../hooks/useMarkAllNotificationsRead.js';
+import { parseBackendTimestamp } from '../../services/backendTimestamps.js';
 
 const dateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -21,6 +22,7 @@ function NotificationBellContent() {
   const markRead = useMarkNotificationRead();
   const markAll = useMarkAllNotificationsRead();
   const submitting = useRef(false);
+  const loadingOlder = useRef(false);
   const pending = markRead.isPending || markAll.isPending;
   const items = notifications.data?.items || [];
   const mutationError = markRead.error || markAll.error;
@@ -62,6 +64,16 @@ function NotificationBellContent() {
     }
   }
 
+  async function handleLoadOlder() {
+    if (loadingOlder.current || notifications.isFetching || !notifications.hasNextPage) return;
+    loadingOlder.current = true;
+    try {
+      await notifications.fetchNextPage({ cancelRefetch: false });
+    } finally {
+      loadingOlder.current = false;
+    }
+  }
+
   return (
     <>
       <Tooltip title="Notifications">
@@ -99,7 +111,7 @@ function NotificationBellContent() {
           <Box sx={{ maxHeight: 420, overflowY: 'auto' }} aria-busy={notifications.isFetching || pending}>
             {notifications.isPending ? (
               <Box sx={{ p: 3, textAlign: 'center' }}><CircularProgress size={24} aria-label="Loading notifications" /></Box>
-            ) : notifications.isError ? (
+            ) : notifications.isError && items.length === 0 ? (
               <Alert severity="error" sx={{ m: 2 }} action={
                 <Button color="inherit" disabled={notifications.isFetching} onClick={() => notifications.refetch()}>Retry</Button>
               }>Unable to load notifications. Please try again.</Alert>
@@ -108,7 +120,7 @@ function NotificationBellContent() {
             ) : (
               <List disablePadding aria-label="Notifications">
                 {items.map(notification => {
-                  const date = new Date(notification.createdAt);
+                  const date = parseBackendTimestamp(notification.createdAt);
                   return (
                     <ListItem key={notification.id} disablePadding>
                       <ListItemButton onClick={() => handleNotificationClick(notification)} disabled={pending}
@@ -124,7 +136,7 @@ function NotificationBellContent() {
                         <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
                           <Typography variant="subtitle2" sx={{ fontWeight: notification.isRead === false ? 700 : 500 }}>{notification.title}</Typography>
                           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, whiteSpace: 'pre-wrap' }}>{notification.message}</Typography>
-                          {!Number.isNaN(date.getTime()) && <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1 }}>{dateFormatter.format(date)}</Typography>}
+                          {date && <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1 }}>{dateFormatter.format(date)}</Typography>}
                         </Box>
                       </ListItemButton>
                     </ListItem>
@@ -133,7 +145,14 @@ function NotificationBellContent() {
               </List>
             )}
           </Box>
-          {notifications.data?.hasMore && <Typography variant="caption" color="text.secondary" component="p" sx={{ p: 2 }}>Showing the latest notifications.</Typography>}
+          {notifications.isError && items.length > 0 && <Alert severity="error" sx={{ m: 2 }} action={
+            <Button color="inherit" disabled={notifications.isFetching} onClick={notifications.isFetchNextPageError ? handleLoadOlder : () => notifications.refetch()}>Retry</Button>
+          }>{notifications.isFetchNextPageError ? 'Unable to load older notifications. Please try again.' : 'Unable to load notifications. Please try again.'}</Alert>}
+          {notifications.hasNextPage && !notifications.isFetchNextPageError && <Button onClick={handleLoadOlder}
+            disabled={notifications.isFetching || pending} sx={{ m: 2 }}
+            startIcon={notifications.isFetchingNextPage ? <CircularProgress size={16} color="inherit" /> : undefined}>
+            {notifications.isFetchingNextPage ? 'Loading older notifications...' : 'Load older notifications'}
+          </Button>}
         </Box>
       </Popover>
     </>

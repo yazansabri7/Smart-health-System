@@ -2,3 +2,4 @@
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 :focus-visible { outline: 3px solid #0d9488; outline-offset: 3px; }
+.material-symbols-outlined { inline-size: 1em; block-size: 1em; overflow: hidden; flex-shrink: 0; }

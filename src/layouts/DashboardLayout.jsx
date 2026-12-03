@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
+import PageLoader from '../components/layout/PageLoader.jsx';
 import {
   Alert,
   Box,
@@ -25,8 +26,8 @@ export default function DashboardLayout({ role, navigation }) {
   function onLogout() {
     // Tell the backend, but never wait for it or stop if it fails.
     logoutUser().catch(() => {});
-    // The request reads the token on the next tick, so clear the session right after that.
-    setTimeout(() => authSession.logout(), 0);
+    // Axios captures the initiating session synchronously; clear local state now.
+    authSession.logout();
   }
   // Keep the chat hub connected so the Messages badge updates on every page.
   useChatConnection(role);
@@ -164,10 +165,10 @@ export default function DashboardLayout({ role, navigation }) {
             mx: 'auto',
             overflowWrap: 'anywhere',
           }}>
-            <Outlet />
+            <Suspense fallback={<PageLoader />}><Outlet /></Suspense>
           </Box>
         </Box>
-        <Snackbar key={toast?.id} open={toast !== null} autoHideDuration={FEEDBACK_DURATION} onClose={() => setToast(null)}>
+        <Snackbar key={toast ? `${toast.id}-${toast.createdAt}` : 'none'} open={toast !== null} autoHideDuration={FEEDBACK_DURATION} onClose={() => setToast(null)}>
           <Alert severity="info" onClose={() => setToast(null)}>{toast?.title}</Alert>
         </Snackbar>
       </Box>

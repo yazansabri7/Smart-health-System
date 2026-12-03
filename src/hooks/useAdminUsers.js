@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/client.js';
 import useAuth from '../auth/useAuth.js';
 import { authSession } from '../auth/session.js';
@@ -9,7 +9,7 @@ export default function useAdminUsers(filters) {
   return useQuery({
     queryKey: ['adminUsers', version, filters],
     enabled: session?.role === 'Admin',
-    placeholderData: keepPreviousData,
+    placeholderData: (previousData, previousQuery) => previousQuery?.queryKey[1] === version ? previousData : undefined,
     staleTime: 30000,
     retry: false,
     refetchOnWindowFocus: false,

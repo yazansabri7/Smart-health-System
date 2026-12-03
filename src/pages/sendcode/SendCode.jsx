@@ -612,6 +612,7 @@ export default function SendCode() {
                   helperText={errors.email?.message}
                   sx={fieldSx}
                   slotProps={{
+                      htmlInput: { 'aria-label': 'Email address' },
                     input: {
                       startAdornment: (
                         <InputAdornment position="start">

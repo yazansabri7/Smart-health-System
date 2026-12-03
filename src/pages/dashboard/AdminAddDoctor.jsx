@@ -1,7 +1,7 @@
 import TemporaryAlert from '../../components/layout/TemporaryAlert.jsx';
 import { useState } from 'react';
 import { Box, Button, CircularProgress, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { Link, useNavigate } from 'react-router-dom';
 import MaterialIcon from '../../components/layout/MaterialIcon';
@@ -23,7 +23,7 @@ function AdminAddDoctorContent() {
   const navigate = useNavigate();
   const request = useCreateDoctor();
   const [serverError, setServerError] = useState(null);
-  const { register, control, handleSubmit, setValue, watch, formState: { errors } } = useForm({
+  const { register, control, handleSubmit, setValue, formState: { errors } } = useForm({
     resolver: yupResolver(addDoctorSchema),
     defaultValues: {
       fullName: '', userName: '', email: '', password: '', phoneNumber: '', gender: '',
@@ -31,7 +31,7 @@ function AdminAddDoctorContent() {
     },
     mode: 'onBlur',
   });
-  const certificate = watch('certificate');
+  const certificate = useWatch({ control, name: 'certificate' });
   const pending = request.isPending;
 
   function handleCertificateChange(event) {

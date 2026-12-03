@@ -12,6 +12,8 @@ export async function registerPatient(data) {
 
 export async function registerDoctor(data) {
   const formData = new FormData();
+  formData.append('City', data.city.trim());
+  formData.append('PhoneNumber', data.phoneNumber.trim());
   formData.append('fullName', data.fullName);
   formData.append('userName', data.userName);
   formData.append('email', data.email);

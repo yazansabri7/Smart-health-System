@@ -23,6 +23,7 @@ import {
 import {
   Controller,
   useForm,
+  useWatch,
 } from "react-hook-form";
 
 import { yupResolver } from "@hookform/resolvers/yup";
@@ -100,7 +101,7 @@ const fieldSx = {
   },
 };
 
-function FormField({ label, helper, error, children }) {
+function FormField({ label, helper, error, helperId, children }) {
   return (
     <Box sx={{ minWidth: 0, width: "100%" }}>
       <Typography
@@ -125,6 +126,7 @@ function FormField({ label, helper, error, children }) {
 
       {(error?.message || helper) && (
         <Typography
+          id={helperId}
           sx={{
             mt: 0.7,
             fontSize: 11.5,
@@ -202,7 +204,6 @@ export default function DoctorRegister() {
     register,
     control,
     handleSubmit,
-    watch,
     setValue,
     formState: { errors, isSubmitting },
   } = useForm({
@@ -212,6 +213,8 @@ export default function DoctorRegister() {
       fullName: "",
       userName: "",
       email: "",
+      city: "",
+      phoneNumber: "",
       password: "",
       confirmPassword: "",
       specialization: "",
@@ -245,13 +248,13 @@ export default function DoctorRegister() {
     }
   }
 
-  const password = watch("password") || "";
-  const confirmPassword = watch("confirmPassword") || "";
+  const password = useWatch({ control, name: "password" }) || "";
+  const confirmPassword = useWatch({ control, name: "confirmPassword" }) || "";
 
   const selectedSpecialization =
-    watch("specialization") || "";
+    useWatch({ control, name: "specialization" }) || "";
 
-  const certificate = watch("certificate");
+  const certificate = useWatch({ control, name: "certificate" });
 
   function handleCertificateChange(event) {
     const selected = event.target.files?.[0];
@@ -574,6 +577,7 @@ export default function DoctorRegister() {
                     {...getFieldProps("fullName")}
                     placeholder="Dr. Julian Marcus Vance"
                     slotProps={{
+                      htmlInput: { 'aria-label': 'Full name' },
                       input: getIconAdornment("person"),
                     }}
                   />
@@ -587,6 +591,7 @@ export default function DoctorRegister() {
                     {...getFieldProps("userName")}
                     placeholder="dr_jvance"
                     slotProps={{
+                      htmlInput: { 'aria-label': 'Username' },
                       input: getIconAdornment("alternate_email"),
                     }}
                   />
@@ -602,7 +607,33 @@ export default function DoctorRegister() {
                     type="email"
                     placeholder="doctor@clinic.org"
                     slotProps={{
+                      htmlInput: { 'aria-label': 'Email address' },
                       input: getIconAdornment("mail"),
+                    }}
+                  />
+                </FormField>
+
+                <FormField label="City" error={errors.city} helperId="doctor-city-error">
+                  <TextField
+                    {...getFieldProps("city")}
+                    required
+                    autoComplete="address-level2"
+                    slotProps={{
+                      htmlInput: { 'aria-label': 'City', 'aria-describedby': errors.city ? 'doctor-city-error' : undefined },
+                      input: getIconAdornment("location_city"),
+                    }}
+                  />
+                </FormField>
+
+                <FormField label="Phone Number" error={errors.phoneNumber} helperId="doctor-phone-error">
+                  <TextField
+                    {...getFieldProps("phoneNumber")}
+                    required
+                    type="tel"
+                    autoComplete="tel"
+                    slotProps={{
+                      htmlInput: { 'aria-label': 'Phone Number', 'aria-describedby': errors.phoneNumber ? 'doctor-phone-error' : undefined },
+                      input: getIconAdornment("phone"),
                     }}
                   />
                 </FormField>
@@ -625,6 +656,7 @@ export default function DoctorRegister() {
                       {...getFieldProps("dateOfBirth")}
                       type="date"
                       slotProps={{
+                      htmlInput: { 'aria-label': 'Date of birth' },
                         input: getIconAdornment("calendar_today"),
                       }}
                     />
@@ -646,7 +678,8 @@ export default function DoctorRegister() {
                           error={!!errors.gender}
                           sx={fieldSx}
                           slotProps={{
-                            input: getIconAdornment("wc"),
+                            select: { inputProps: { "aria-label": "Gender" } },
+                        input: getIconAdornment("wc"),
                           }}
                         >
                           <MenuItem value="Male">
@@ -684,6 +717,7 @@ export default function DoctorRegister() {
                     }
                     placeholder="Minimum 8 characters"
                     slotProps={{
+                      htmlInput: { 'aria-label': 'Password' },
                       input: {
                         ...getIconAdornment("key"),
 
@@ -786,6 +820,7 @@ export default function DoctorRegister() {
                     }
                     placeholder="Repeat your password"
                     slotProps={{
+                      htmlInput: { 'aria-label': 'Confirm password' },
                       input: {
                         ...getIconAdornment("enhanced_encryption"),
 
@@ -869,6 +904,7 @@ export default function DoctorRegister() {
                         error={!!errors.specialization}
                         sx={fieldSx}
                         slotProps={{
+                          select: { inputProps: { "aria-label": "Medical specialization" } },
                           input: getIconAdornment("cardiology"),
                         }}
                       >

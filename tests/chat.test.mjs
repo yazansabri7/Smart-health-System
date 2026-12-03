@@ -542,11 +542,12 @@ test('ReceiveNotification reaches consumers and adds the notification to the cac
 
   const queryClient = new QueryClient();
   const { version } = store.getSnapshot();
-  queryClient.setQueryData(['notifications', version], { items: [{ id: 1, isRead: true }], hasMore: false });
+  queryClient.setQueryData(['notifications', version], { pages: [{ items: [{ id: 1, isRead: true }], hasMore: false, nextCursor: null }], pageParams: [null] });
   queryClient.setQueryData(['unreadCount', version], 2);
   addNotificationToCache(queryClient, version, notification);
-  assert.deepEqual(queryClient.getQueryData(['notifications', version]).items.map(item => item.id), [9, 1]);
-  assert.equal(queryClient.getQueryData(['unreadCount', version]), 3);
+  assert.deepEqual(queryClient.getQueryData(['notifications', version]).pages[0].items.map(item => item.id), [9, 1]);
+  assert.equal(queryClient.getQueryData(['unreadCount', version]), 2);
+  assert.equal(queryClient.getQueryState(['unreadCount', version]).isInvalidated, true, 'the global count is refreshed from the server');
   release();
   await flush();
   assert.equal(hub.stops, 1);

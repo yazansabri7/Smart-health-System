@@ -1,15 +1,19 @@
 import axios from 'axios';
 import { authSession } from '../auth/session.js';
+import { AuthError } from '../auth/jwt.js';
 
 export function createApiClient(baseURL, store = authSession) {
   const api = axios.create({ baseURL, timeout: 15000 });
   // While a refresh is running every 401 waits for this one promise.
   let refreshPromise = null;
+  let refreshVersion;
 
   function refreshTokens() {
-    if (!refreshPromise) {
-      const { session, version } = store.getSnapshot();
-      refreshPromise = api.patch('/Account/RefreshToken', { token: session.token, refreshToken: session.refreshToken }, { publicAuth: true })
+    const { session, version } = store.getSnapshot();
+    if (!session) return Promise.reject(new AuthError('cancelled'));
+    if (!refreshPromise || refreshVersion !== version) {
+      refreshVersion = version;
+      const request = api.patch('/Account/RefreshToken', { token: session.token, refreshToken: session.refreshToken }, { publicAuth: true, sessionVersion: version })
         .then(response => {
           const data = response.data;
           if (data?.success !== true || typeof data.token !== 'string' || typeof data.refreshToken !== 'string') {
@@ -23,15 +27,20 @@ export function createApiClient(baseURL, store = authSession) {
           throw error;
         })
         .finally(() => {
-          refreshPromise = null;
+          if (refreshPromise === request) refreshPromise = null;
         });
+      refreshPromise = request;
     }
     return refreshPromise;
   }
 
   function prepareRequest(config) {
     const session = store.getValidSession();
-    config.sessionVersion = store.getSnapshot().version;
+    const version = store.getSnapshot().version;
+    if (config.sessionVersion !== undefined && config.sessionVersion !== version) {
+      throw new AuthError('cancelled', 'Your session has changed. Please sign in again.');
+    }
+    config.sessionVersion = version;
 
     // Never send this API's token to another origin or outside its base path.
     let baseAddress = baseURL;
@@ -65,13 +74,16 @@ export function createApiClient(baseURL, store = authSession) {
       // Retry the request only once, with the new token.
       config._retried = true;
       try {
-        if (refreshPromise) {
+        if (refreshPromise && refreshVersion === version) {
           await refreshPromise;
         } else if (config.headers.get('Authorization') === `Bearer ${session.token}`) {
           await refreshTokens();
         }
       } catch {
         return Promise.reject(error);
+      }
+      if (store.getSnapshot().version !== version) {
+        return Promise.reject(new AuthError('cancelled', 'Your session has changed. Please sign in again.'));
       }
       return api(config);
     }
@@ -80,8 +92,14 @@ export function createApiClient(baseURL, store = authSession) {
     return Promise.reject(error);
   }
 
-  api.interceptors.request.use(prepareRequest);
-  api.interceptors.response.use(response => response, handleResponseError);
+  // Capture the initiating account before another login can run on the next tick.
+  api.interceptors.request.use(prepareRequest, error => { throw error; }, { synchronous: true });
+  api.interceptors.response.use(response => {
+    if (response.config.sessionVersion !== store.getSnapshot().version) {
+      throw new AuthError('cancelled', 'Your session has changed. Please sign in again.');
+    }
+    return response;
+  }, handleResponseError);
   // When the token expires, the session store asks the client to refresh it.
   store.setRefreshHandler?.(() => refreshTokens().catch(() => {}));
   return api;

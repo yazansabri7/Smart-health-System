@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Avatar, Box, Button, Chip, Skeleton, Stack, Typography, useTheme } from '@mui/material';
+import { Alert, Avatar, Box, Button, Chip, Skeleton, Stack, Typography, useTheme } from '@mui/material';
 import { ChartsReferenceLine, LineChart, PieChart, useDrawingArea, useYScale } from '@mui/x-charts';
 import { Link } from 'react-router-dom';
 import MaterialIcon from '../../components/layout/MaterialIcon';
@@ -9,6 +9,7 @@ import useGetMedications from '../../hooks/useGetMedications.js';
 import useChats, { useUnreadMessagesCount } from '../../hooks/useChats.js';
 import DashboardCard from './DashboardCard.jsx';
 import StatCard from './StatCard.jsx';
+import { parseBackendTimestamp } from '../../services/backendTimestamps.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const dateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -75,15 +76,19 @@ export default function PatientDashboard() {
   const unreadMessages = useUnreadMessagesCount('Patient');
 
   const firstName = profile.data?.fullName?.trim().split(/\s+/)[0] || '';
-  const allReadings = [...(readings.data || [])].sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp));
+  const asOf = readings.data?.asOf ?? now;
+  const allReadings = (readings.data?.readings || []).filter(reading => {
+    const timestamp = parseBackendTimestamp(reading.timestamp)?.getTime();
+    return Number.isFinite(timestamp) && timestamp <= asOf && timestamp >= asOf - 30 * DAY;
+  });
   const latestPressure = allReadings.find(reading => reading.bloodPressure)?.bloodPressure;
   const latestGlucose = allReadings.find(reading => reading.glucoseReading)?.glucoseReading?.glucoseLevel;
-  const readingsThisWeek = allReadings.filter(reading => now - Date.parse(reading.timestamp) <= 7 * DAY).length;
+  const readingsThisWeek = allReadings.filter(reading => asOf - parseBackendTimestamp(reading.timestamp).getTime() <= 7 * DAY).length;
   const connectedDoctors = new Set((chats.data || []).filter(chat =>
     chat?.isActive === true && Number.isSafeInteger(chat.doctorId) && chat.doctorId > 0).map(chat => chat.doctorId)).size;
 
   // Charts use the last 30 days, oldest first.
-  const lastMonth = allReadings.filter(reading => now - Date.parse(reading.timestamp) <= 30 * DAY).reverse();
+  const lastMonth = [...allReadings].reverse();
   const pressurePoints = lastMonth.filter(reading => reading.bloodPressure);
   const glucosePoints = lastMonth.filter(reading => reading.glucoseReading);
   const statusColor = status => (status.label === 'Crisis' ? theme.palette.error.dark : theme.palette[status.color].main);
@@ -94,7 +99,7 @@ export default function PatientDashboard() {
   const highestPressure = Math.max(200, ...pressurePoints.map(reading => reading.bloodPressure.systolic + 10));
   const highestGlucose = Math.max(300, ...glucosePoints.map(reading => reading.glucoseReading.glucoseLevel + 20));
 
-  const emptyText = 'Add your first reading to see your health trends';
+  const emptyText = 'No readings in the last 30 days. Add a reading to see your health trends.';
   const readingsState = { isPending: readings.isPending, isError: readings.isError, isFetching: readings.isFetching, onRetry: () => readings.refetch() };
 
   return (
@@ -113,12 +118,18 @@ export default function PatientDashboard() {
         <Button component={Link} to="/patient/available-doctors" variant="outlined" startIcon={<MaterialIcon name="person_search" />} sx={{ borderRadius: 3 }}>Find a doctor</Button>
       </Stack>
 
+      {!readings.isPending && !readings.isError && (
+        <Alert severity="info" sx={{ mb: 3 }}>
+          Reading statistics and charts cover the last 30 days.
+        </Alert>
+      )}
+
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 2, mb: 3 }}>
-        <StatCard index={0} icon="monitor_heart" label="Blood pressure" values={latestPressure ? [latestPressure.systolic, latestPressure.diastolic] : null}
+        <StatCard index={0} icon="monitor_heart" label="Blood pressure (30 days)" values={latestPressure ? [latestPressure.systolic, latestPressure.diastolic] : null}
           separator="/" unit="mmHg" status={latestPressure && bloodPressureStatus(latestPressure.systolic, latestPressure.diastolic)} {...readingsState} />
-        <StatCard index={1} icon="glucose" label="Blood glucose" values={latestGlucose != null ? [latestGlucose] : null}
+        <StatCard index={1} icon="glucose" label="Blood glucose (30 days)" values={latestGlucose != null ? [latestGlucose] : null}
           unit="mg/dL" status={latestGlucose != null && glucoseStatus(latestGlucose)} {...readingsState} />
-        <StatCard index={2} icon="calendar_month" label="Readings this week" values={[readingsThisWeek]} {...readingsState} />
+        <StatCard index={2} icon="calendar_month" label="Readings (last 7 days)" values={[readingsThisWeek]} {...readingsState} />
         <StatCard index={3} icon="medication" label="Active medications" values={[(medications.data || []).length]}
           isPending={medications.isPending} isError={medications.isError} isFetching={medications.isFetching} onRetry={() => medications.refetch()} />
         <StatCard index={4} icon="medical_services" label="Connected doctors" values={[connectedDoctors]}
@@ -135,7 +146,7 @@ export default function PatientDashboard() {
               { data: pressurePoints.map(reading => reading.bloodPressure.systolic), label: 'Systolic', color: theme.palette.error.main },
               { data: pressurePoints.map(reading => reading.bloodPressure.diastolic), label: 'Diastolic', color: theme.palette.primary.main },
             ]}
-            xAxis={[{ scaleType: 'time', data: pressurePoints.map(reading => new Date(reading.timestamp)), valueFormatter: date => shortDateFormatter.format(date) }]}
+            xAxis={[{ scaleType: 'time', data: pressurePoints.map(reading => parseBackendTimestamp(reading.timestamp)), valueFormatter: date => shortDateFormatter.format(date) }]}
             yAxis={[{ min: 40, max: highestPressure }]}>
             <ChartsReferenceLine y={120} label="120" lineStyle={{ strokeDasharray: '6 4', stroke: theme.palette.success.main }} labelStyle={{ fontSize: 11, fill: theme.palette.text.secondary }} />
             <ChartsReferenceLine y={80} label="80" lineStyle={{ strokeDasharray: '6 4', stroke: theme.palette.success.main }} labelStyle={{ fontSize: 11, fill: theme.palette.text.secondary }} />
@@ -148,7 +159,7 @@ export default function PatientDashboard() {
           isEmpty={glucosePoints.length === 0} empty={<EmptyReadings text={emptyText} />}>
           <LineChart height={280} hideLegend
             series={[{ data: glucosePoints.map(reading => reading.glucoseReading.glucoseLevel), label: 'Glucose (mg/dL)', area: true, color: theme.palette.primary.main }]}
-            xAxis={[{ scaleType: 'time', data: glucosePoints.map(reading => new Date(reading.timestamp)), valueFormatter: date => shortDateFormatter.format(date) }]}
+            xAxis={[{ scaleType: 'time', data: glucosePoints.map(reading => parseBackendTimestamp(reading.timestamp)), valueFormatter: date => shortDateFormatter.format(date) }]}
             yAxis={[{ min: 0, max: highestGlucose }]}>
             <NormalRangeBand low={70} high={140} color={theme.palette.success.main} />
           </LineChart>
@@ -179,7 +190,7 @@ export default function PatientDashboard() {
                   <Box sx={{ minWidth: 0 }}>
                     {pressure && <Typography sx={{ fontWeight: 600 }}>{pressure.systolic}/{pressure.diastolic} mmHg</Typography>}
                     {glucose != null && <Typography sx={{ fontWeight: 600 }}>{glucose} mg/dL</Typography>}
-                    <Typography variant="caption" color="text.secondary">{dateFormatter.format(new Date(reading.timestamp))}</Typography>
+                    <Typography variant="caption" color="text.secondary">{dateFormatter.format(parseBackendTimestamp(reading.timestamp))}</Typography>
                   </Box>
                   <Stack spacing={0.5} alignItems="flex-end">
                     {pressureChip && <Chip size="small" color={pressureChip.color} label={pressureChip.label} sx={{ fontWeight: pressureChip.bold ? 800 : 600 }} />}

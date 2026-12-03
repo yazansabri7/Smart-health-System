@@ -1,5 +1,5 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { getMyReadings, READINGS_PAGE_SIZE } from '../api/readings.js';
+import { getMyReadings, READINGS_PAGE_SIZE, selectReadingPages } from '../api/readings.js';
 import useAuth from '../auth/useAuth.js';
 import { authSession } from '../auth/session.js';
 
@@ -26,6 +26,6 @@ export default function useMyReadings() {
     // A page with fewer items than the page size is the last page.
     getNextPageParam: (lastPage, allPages) => (lastPage.length < READINGS_PAGE_SIZE ? undefined : allPages.length + 1),
     // Keep the same flat list that the readings page already expects.
-    select: data => data.pages.flat(),
+    select: selectReadingPages,
   });
 }

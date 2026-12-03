@@ -15,7 +15,7 @@ import {
   Typography,
 } from "@mui/material";
 
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import {
   Link,
@@ -125,7 +125,6 @@ export default function ResetPassword() {
     register,
     control,
     handleSubmit,
-    watch,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: yupResolver(resetSchema),
@@ -137,7 +136,7 @@ export default function ResetPassword() {
     },
   });
 
-  const newPassword = watch("newPassword") || "";
+  const newPassword = useWatch({ control, name: "newPassword" }) || "";
 
   async function handleResetPassword(data) {
     setServerError(null);
@@ -573,6 +572,7 @@ export default function ResetPassword() {
                   helperText={errors.email?.message}
                   sx={fieldSx}
                   slotProps={{
+                      htmlInput: { 'aria-label': 'Email address' },
                     input: {
                       startAdornment: (
                         <InputAdornment position="start">
@@ -787,6 +787,7 @@ export default function ResetPassword() {
                   helperText={errors.newPassword?.message}
                   sx={fieldSx}
                   slotProps={{
+                      htmlInput: { 'aria-label': 'New password' },
                     input: {
                       startAdornment: (
                         <InputAdornment position="start">

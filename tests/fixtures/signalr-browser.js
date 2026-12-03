@@ -5,7 +5,7 @@ export const HubConnectionState = {
 export const LogLevel = { None: 6 };
 const connections = [];
 const controls = {
-  starts: 0, stops: 0, calls: [], readCalls: [], failRead: false, failSend: false, nextId: 1000, tokenPresent: false,
+  starts: 0, stops: 0, hubs: {}, calls: [], readCalls: [], failRead: false, failSend: false, nextId: 1000, tokenPresent: false,
   senderId: 'a1234567-1234-5678-abcd-123456789abc',
   receiptBeforeAck: false, serverMessages: [],
   emit(message) { connections.filter(connection => connection.state === 'Connected').forEach(connection => connection.receive?.(message)); },
@@ -29,6 +29,9 @@ export class HubConnectionBuilder {
   withAutomaticReconnect() { this.automaticReconnect = true; return this; }
   configureLogging() { return this; }
   build() {
+    const hub = this.url.endsWith('/hubs/chat') ? 'chat' : 'notifications';
+    const metrics = { url: this.url, starts: 0, tokenPresent: false, automaticReconnect: this.automaticReconnect };
+    controls.hubs[hub] = metrics;
     controls.hubUrl = this.url;
     controls.automaticReconnect = this.automaticReconnect;
     const options = this.options;
@@ -49,7 +52,9 @@ export class HubConnectionBuilder {
       onclose(callback) { this.closed = callback; },
       async start() {
         controls.starts++;
+        metrics.starts++;
         controls.tokenPresent = Boolean(options.accessTokenFactory());
+        metrics.tokenPresent = controls.tokenPresent;
         this.state = 'Connected';
       },
       async stop() { controls.stops++; this.state = 'Disconnected'; this.closed?.(); },

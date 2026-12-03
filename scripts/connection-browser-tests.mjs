@@ -60,6 +60,7 @@ export async function runConnectionBrowserTests({ controller, connect, origin, u
             await tab.send('Fetch.fulfillRequest', { requestId, responseCode: 204, responseHeaders: headers }); return;
           }
           let body = { data: [], success: true };
+          let status = 200;
           if (url.pathname.startsWith('/api/')) assert.ok(request.headers.Authorization, 'authenticated Axios request');
           if (request.method === 'POST' && url.pathname === '/api/Patient/DoctorPatient/17') {
             assert.equal(role, 'Patient'); assert.ok(!request.postData, 'no fabricated body');
@@ -74,6 +75,17 @@ export async function runConnectionBrowserTests({ controller, connect, origin, u
             body.data = history;
           } else if (url.pathname.endsWith('/Doctor/Doctor/MyPatients')) {
             body.data = active ? [{ patientId: 28, fullName: 'Synthetic Patient', profilePicture: null }] : [];
+          } else if (/\/(?:Doctor\/Doctor\/PatientDetails|Readings\/patient|Medications\/patient)\/28$/.test(url.pathname)) {
+            if (!active) {
+              status = 400;
+              body = { success: false, message: 'Patient is not assigned to this doctor.' };
+            } else if (url.pathname.includes('/PatientDetails/')) {
+              body.data = { fullName: 'Synthetic private details', patientId: 28 };
+            } else if (url.pathname.includes('/Readings/')) {
+              body.data = [{ id: 42, timestamp: '2026-12-03T10:00:00Z', bloodPressure: null, glucoseReading: { glucoseLevel: 101 } }];
+            } else {
+              body.data = [{ id: 43, name: 'Synthetic private medication', dosage: 'Prescription only', frequency: 'Prescription only' }];
+            }
           } else if (url.pathname.endsWith('/Patient/Patient/AvailableDoctors')) {
             body.data = [{ id: 17, doctorName: 'Synthetic Doctor', isAvailable: true }];
           } else if (url.pathname.endsWith('/Doctor/Doctor/profile')) {
@@ -85,7 +97,7 @@ export async function runConnectionBrowserTests({ controller, connect, origin, u
           } else if (url.pathname.endsWith('/Notifications')) {
             body.data = { items: notices[role], hasMore: false };
           }
-          await tab.send('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: headers, body: Buffer.from(JSON.stringify(body)).toString('base64') });
+          await tab.send('Fetch.fulfillRequest', { requestId, responseCode: status, responseHeaders: headers, body: Buffer.from(JSON.stringify(body)).toString('base64') });
         } catch (error) {
           if (!/Invalid InterceptionId/.test(error.message)) errors.push(`${role}: ${error.message}`);
         }
@@ -131,8 +143,13 @@ export async function runConnectionBrowserTests({ controller, connect, origin, u
     await check(doctor, `window.__chatTest.calls.length === 1 && window.__chatTest.calls[0].chatId === 91`, 'send uses the reused dynamic chat ID');
     await navigate(patient, '/patient/messages'); await selectChat(patient);
     await check(patient, `!document.querySelector('textarea[name="content"]').disabled`, 'patient conversation reactivated with same history');
+    await navigate(doctor, '/doctor/patients/28');
+    await check(doctor, `document.querySelector('main').textContent.includes('Synthetic private details') && document.querySelector('main').textContent.includes('Synthetic private medication') && document.querySelector('main').textContent.includes('101 mg/dL')`, 'connected doctor sees synthetic patient details and medical data');
     active = false;
     await Promise.all([notify('Doctor', 9), notify('Patient', 9)]);
+    await check(doctor, `document.querySelector('main').textContent.includes('Unable to load patient details') && !document.querySelector('main').textContent.includes('Synthetic private') && !document.querySelector('main').textContent.includes('101 mg/dL')`, 'type 9 removes medical data from the open details page without reload');
+    assert.equal(await doctor.evaluate(`Promise.all([import('/src/api/queryClient.js'), import('/src/auth/session.js')]).then(([{queryClient}, {authSession}]) => ['patientDetails','patientReadings','patientMedications'].every(name => queryClient.getQueryData([name, authSession.getSnapshot().version, 28]) === undefined))`), true, 'revoked medical query caches are empty');
+    await navigate(doctor, '/doctor/messages'); await selectChat(doctor);
     for (const role of ['Doctor', 'Patient']) {
       await check(sessions[role], `document.querySelector('textarea[name="content"]').disabled`, `${role}: Admin unlink closes selected conversation`);
     }
