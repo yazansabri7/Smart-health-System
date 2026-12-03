@@ -6,7 +6,7 @@ export default function useMarkAllNotificationsRead() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async () => {
-      if (!['Patient', 'Doctor'].includes(authSession.getValidSession()?.role)) {
+      if (!['Patient', 'Doctor', 'Admin'].includes(authSession.getValidSession()?.role)) {
         throw new Error('Please sign in again.');
       }
       const response = await api.patch('/Notifications/read-all');

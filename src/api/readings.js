@@ -8,10 +8,20 @@ export async function deleteReading(readingId, client = api) {
   await client.delete(`/Readings/my/${readingId}`);
 }
 
-export async function getMyReadings({ signal } = {}, client = api) {
-  const response = await client.get('/Readings/my', { signal });
+export const READINGS_PAGE_SIZE = 20;
+
+export async function getMyReadings({ signal, page = 1, pageSize = READINGS_PAGE_SIZE } = {}, client = api) {
+  const response = await client.get('/Readings/my', { signal, params: { page, pageSize } });
   if (response.data?.success !== true || !Array.isArray(response.data.data)) {
     throw new Error('Unable to load your readings. Please try again.');
+  }
+  return response.data.data;
+}
+
+export async function getPatientReadings(patientId, { signal, page = 1, pageSize = READINGS_PAGE_SIZE } = {}, client = api) {
+  const response = await client.get(`/Readings/patient/${patientId}`, { signal, params: { page, pageSize } });
+  if (response.data?.success !== true || !Array.isArray(response.data.data)) {
+    throw new Error('Unable to load the readings. Please try again.');
   }
   return response.data.data;
 }

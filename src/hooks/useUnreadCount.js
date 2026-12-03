@@ -7,12 +7,12 @@ export default function useUnreadCount() {
   const { session, version } = useAuth();
   return useQuery({
     queryKey: ['unreadCount', version],
-    enabled: session?.role === 'Patient' || session?.role === 'Doctor',
+    enabled: ['Patient', 'Doctor', 'Admin'].includes(session?.role),
     staleTime: 15000,
     refetchInterval: 30000,
     retry: false,
     queryFn: async ({ signal }) => {
-      if (!['Patient', 'Doctor'].includes(authSession.getValidSession()?.role) || authSession.getSnapshot().version !== version) {
+      if (!['Patient', 'Doctor', 'Admin'].includes(authSession.getValidSession()?.role) || authSession.getSnapshot().version !== version) {
         throw new Error('Your session has changed. Please sign in again.');
       }
       const response = await api.get('/Notifications/unread-count', { signal });

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { chatKeys, getPatientChats, getDoctorChats } from '../api/chat.js';
 import useAuth from '../auth/useAuth.js';
 import { authSession } from '../auth/session.js';
+import { totalUnread } from '../services/chatReadReceipts.js';
 
 export default function useChats(role = 'Patient') {
   const { session, version } = useAuth();
@@ -18,4 +19,12 @@ export default function useChats(role = 'Patient') {
       return chats;
     },
   });
+}
+
+// Total unread messages: the newest hub total, or the sum from the chats list.
+export function useUnreadMessagesCount(role = 'Patient') {
+  const chats = useChats(role);
+  const { version } = useAuth();
+  const hubTotal = useQuery({ queryKey: chatKeys.unread(version, role), queryFn: () => null, enabled: false });
+  return hubTotal.data ?? totalUnread(chats.data);
 }

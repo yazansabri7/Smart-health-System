@@ -15,6 +15,8 @@ export function createSessionStore(options = {}) {
     version: 0,
   });
   let expirationTimer;
+  // The API client sets this so an expired token can be renewed with the refresh token.
+  let refreshHandler = null;
   const listeners = new Set();
 
   function publish(changes) {
@@ -29,6 +31,7 @@ export function createSessionStore(options = {}) {
     clearTimeout(expirationTimer);
     try {
       storage?.removeItem('authToken');
+      storage?.removeItem('refreshToken');
     } catch {
       // A storage error must not prevent clearing the current session.
     }
@@ -49,7 +52,12 @@ export function createSessionStore(options = {}) {
 
     const remaining = snapshot.session.expiresAt - now();
     if (remaining <= 0) {
-      clear('expired');
+      // Keep the user signed in while a refresh token exists; the refresh decides.
+      if (snapshot.session.refreshToken) {
+        refreshHandler?.();
+      } else {
+        clear('expired');
+      }
       return;
     }
 
@@ -70,7 +78,7 @@ export function createSessionStore(options = {}) {
   }
 
   function getValidSession() {
-    if (snapshot.session && snapshot.session.expiresAt <= now()) {
+    if (snapshot.session && snapshot.session.expiresAt <= now() && !snapshot.session.refreshToken) {
       clear('expired');
     }
     return snapshot.session;
@@ -81,14 +89,17 @@ export function createSessionStore(options = {}) {
     return snapshot.version;
   }
 
-  function establish(token, version) {
+  function establish(token, version, refreshToken = null) {
     // Ignore a response from a login attempt that ended or was replaced.
     if (version !== snapshot.version) {
       throw new AuthError('cancelled');
     }
 
     try {
-      const session = validateToken(token, now());
+      const session = Object.freeze({ ...validateToken(token, now()), refreshToken });
+      if (refreshToken) {
+        storage?.setItem('refreshToken', refreshToken);
+      }
       storage?.setItem('authToken', token);
       queryClient?.clear();
       publish({ session, reason: null, forbidden: false, version: snapshot.version + 1 });
@@ -97,6 +108,32 @@ export function createSessionStore(options = {}) {
     } catch (error) {
       clear(error.code || 'invalid_token');
       throw error;
+    }
+  }
+
+  // Saves a refreshed token pair. The version stays the same, so the user keeps working.
+  function updateTokens(token, refreshToken, version) {
+    if (version !== snapshot.version || !snapshot.session) {
+      throw new AuthError('cancelled');
+    }
+
+    try {
+      const session = Object.freeze({ ...validateToken(token, now()), refreshToken });
+      storage?.setItem('refreshToken', refreshToken);
+      storage?.setItem('authToken', token);
+      publish({ session });
+      scheduleExpiration();
+      return session;
+    } catch (error) {
+      clear(error.code || 'invalid_token');
+      throw error;
+    }
+  }
+
+  function setRefreshHandler(handler) {
+    refreshHandler = handler;
+    if (snapshot.session?.refreshToken && snapshot.session.expiresAt <= now()) {
+      scheduleExpiration();
     }
   }
 
@@ -133,7 +170,19 @@ export function createSessionStore(options = {}) {
         return;
       }
 
-      const session = validateToken(token, now());
+      const refreshToken = storage?.getItem('refreshToken') || null;
+      let validSession;
+      try {
+        validSession = validateToken(token, now());
+      } catch (error) {
+        // An expired token can still be renewed when a refresh token is saved.
+        if (error.code === 'expired' && refreshToken) {
+          validSession = validateToken(token, 0);
+        } else {
+          throw error;
+        }
+      }
+      const session = Object.freeze({ ...validSession, refreshToken });
       queryClient?.clear();
       publish({ session, reason: null, forbidden: false, version: snapshot.version + 1 });
       scheduleExpiration();
@@ -146,17 +195,25 @@ export function createSessionStore(options = {}) {
     clear('signed_out');
   }
 
+  // The server ended this account's session ("blocked" or "deleted").
+  function forceLogout(reason) {
+    clear(reason === 'blocked' ? 'blocked' : 'deleted');
+  }
+
   const store = {
     subscribe,
     getSnapshot,
     getValidSession,
     beginLogin,
     establish,
+    updateTokens,
+    setRefreshHandler,
     failLogin,
     handleHttpError,
     dismissForbidden,
     restore,
     logout,
+    forceLogout,
   };
 
   restore();

@@ -6,7 +6,7 @@ export default function useUploadProfilePicture(role = 'Doctor') {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (file) => {
-      if (!['Doctor', 'Patient'].includes(role) || authSession.getValidSession()?.role !== role) throw new Error('Please sign in again.');
+      if (!['Doctor', 'Patient', 'Admin'].includes(role) || authSession.getValidSession()?.role !== role) throw new Error('Please sign in again.');
       const data = new FormData();
       data.append('file', file);
       const response = await api.post('/Account/ProfilePicture', data);
@@ -16,7 +16,7 @@ export default function useUploadProfilePicture(role = 'Doctor') {
     onMutate: () => ({ version: authSession.getSnapshot().version, role }),
     onSuccess: (_data, _variables, context) => {
       if (authSession.getSnapshot().version === context.version) {
-        return queryClient.invalidateQueries({ queryKey: [context.role === 'Patient' ? 'patientProfile' : 'doctorProfile', context.version] });
+        return queryClient.invalidateQueries({ queryKey: [{ Patient: 'patientProfile', Admin: 'adminProfile' }[context.role] || 'doctorProfile', context.version] });
       }
     },
   });

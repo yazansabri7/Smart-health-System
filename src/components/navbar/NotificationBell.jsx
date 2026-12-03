@@ -1,10 +1,11 @@
 import TemporaryAlert from '../layout/TemporaryAlert.jsx';
 import { useRef, useState } from 'react';
-import { Alert, Badge, Box, Button, CircularProgress, Divider, IconButton, List, ListItem, ListItemButton, Popover, Stack, Tooltip, Typography } from '@mui/material';
+import { Alert, Avatar, Badge, Box, Button, CircularProgress, Divider, IconButton, List, ListItem, ListItemButton, Popover, Stack, Tooltip, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
+import { useNavigate } from 'react-router-dom';
 import MaterialIcon from '../layout/MaterialIcon';
 import useAuth from '../../auth/useAuth.js';
-import useNotifications from '../../hooks/useNotifications.js';
+import useNotifications, { getNotificationTarget } from '../../hooks/useNotifications.js';
 import useUnreadCount from '../../hooks/useUnreadCount.js';
 import useMarkNotificationRead from '../../hooks/useMarkNotificationRead.js';
 import useMarkAllNotificationsRead from '../../hooks/useMarkAllNotificationsRead.js';
@@ -13,6 +14,8 @@ const dateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', 
 
 function NotificationBellContent() {
   const [anchor, setAnchor] = useState(null);
+  const { session } = useAuth();
+  const navigate = useNavigate();
   const notifications = useNotifications(Boolean(anchor));
   const unread = useUnreadCount();
   const markRead = useMarkNotificationRead();
@@ -35,6 +38,14 @@ function NotificationBellContent() {
     } finally {
       submitting.current = false;
     }
+  }
+
+  async function handleNotificationClick(notification) {
+    await handleMarkRead(notification);
+    const target = getNotificationTarget(notification, session?.role);
+    if (!target) return;
+    setAnchor(null);
+    navigate(target.path, { state: target.state });
   }
 
   async function handleMarkAll() {
@@ -100,12 +111,16 @@ function NotificationBellContent() {
                   const date = new Date(notification.createdAt);
                   return (
                     <ListItem key={notification.id} disablePadding>
-                      <ListItemButton onClick={() => handleMarkRead(notification)} disabled={pending}
+                      <ListItemButton onClick={() => handleNotificationClick(notification)} disabled={pending}
                         aria-label={`${notification.isRead === false ? 'Unread: ' : ''}${notification.title}`}
                         sx={{ alignItems: 'flex-start', p: 2,
                           bgcolor: theme => notification.isRead === false ? alpha(theme.palette.error.main, 0.08) : undefined,
                           '&:hover': { bgcolor: theme => notification.isRead === false ? alpha(theme.palette.error.main, 0.12) : undefined },
                         }}>
+                        <Avatar src={notification.actorProfilePicture || undefined} alt={notification.actorName || ''}
+                          sx={{ width: 36, height: 36, mr: 1.5, bgcolor: 'action.selected', color: 'primary.main', fontSize: 14 }}>
+                          {(notification.actorName || '').split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase()}
+                        </Avatar>
                         <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
                           <Typography variant="subtitle2" sx={{ fontWeight: notification.isRead === false ? 700 : 500 }}>{notification.title}</Typography>
                           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, whiteSpace: 'pre-wrap' }}>{notification.message}</Typography>

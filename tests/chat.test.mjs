@@ -1,13 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getChatUserId } from '../src/auth/jwt.js';
-import { createChatService, CHAT_HUB_URL } from '../src/services/signalrService.js';
+import { createChatService, createNotificationService, CHAT_HUB_URL, buildChatHubUrl, buildNotificationHubUrl } from '../src/services/signalrService.js';
+import { createSessionStore } from '../src/auth/session.js';
+import { addNotificationToCache } from '../src/hooks/useNotifications.js';
 import { mergeMessages, markSentMessagesRead, mergeMessageHistory } from '../src/services/chatMessages.js';
 import { chatKeys, getPatientChats, getChatMessages, getDoctorChats, getDoctorChatMessages } from '../src/api/chat.js';
 import { createApiClient } from '../src/api/client.js';
 import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { chatMessageSchema } from '../src/validations/chatSchema.js';
-import { applyMessagesRead, cacheSavedChatMessage } from '../src/services/chatReadReceipts.js';
+import { applyMessagesRead, cacheSavedChatMessage, clearChatUnread, totalUnread } from '../src/services/chatReadReceipts.js';
 
 for (const role of ['Patient', 'Doctor']) {
   test(`${role}: receipt before a non-echoed send result resynchronizes the authoritative read flag`, async () => {
@@ -164,7 +166,10 @@ function harness({ initialSession = { role: 'Patient', token: 'synthetic-session
 }
 
 test('the exact hub URL is configured; missing and Admin sessions cannot connect', () => {
-  assert.equal(CHAT_HUB_URL, 'https://chatsystem.runasp.net/hubs/chat');
+  // The hub URL is built from VITE_BASE_URL, which ends with "/api".
+  assert.equal(buildChatHubUrl('https://chatsystem.runasp.net/api'), 'https://chatsystem.runasp.net/hubs/chat');
+  assert.equal(typeof CHAT_HUB_URL, 'string');
+  assert.equal(buildNotificationHubUrl('https://chatsystem.runasp.net/api'), 'https://chatsystem.runasp.net/hubs/notifications');
   for (const initialSession of [null, { role: 'Admin', token: 'synthetic' }]) {
     const { service, connections } = harness({ initialSession });
     const release = service.acquire({});
@@ -245,7 +250,7 @@ test('consumers share one start/listener; releasing one does not stop another; l
   await Promise.all([service.connectChat(), service.connectChat()]);
   assert.equal(connections.length, 1);
   assert.equal(connections[0].starts, 1);
-  assert.equal(connections[0].handlers.size, 2);
+  assert.equal(connections[0].handlers.size, 5);
   releaseA();
   await flush();
   assert.equal(connections[0].stops, 0);
@@ -254,6 +259,20 @@ test('consumers share one start/listener; releasing one does not stop another; l
   assert.equal(connections[0].stops, 1);
   assert.equal(connections[0].handlers.size, 0);
   assert.equal(subscribers.size, 0);
+});
+
+test('ChatUpdated reaches consumers only with a valid chat ID', async () => {
+  const { service, connections } = harness();
+  const updates = [];
+  const release = service.acquire({ onChatUpdated: update => updates.push(update) });
+  await service.connectChat();
+  const handler = connections[0].handlers.get('ChatUpdated');
+  handler({ chatId: 71, lastMessage: 'Hi', unreadMessagesCount: 2 });
+  handler({ chatId: 'bad' });
+  handler(null);
+  assert.deepEqual(updates, [{ chatId: 71, lastMessage: 'Hi', unreadMessagesCount: 2 }]);
+  release();
+  await flush();
 });
 
 test('StrictMode cleanup/reattach does not start duplicate connections', async () => {
@@ -477,4 +496,86 @@ test('a receipt during history loading marks that snapshot without marking later
   assert.equal(merged.find(item => item.id === 2).isRead, false);
   assert.equal(merged.find(item => item.id === 3).isRead, false);
   assert.equal(mergeMessageHistory([message(1)], [], 71, accountId, false)[0].isRead, false);
+});
+
+test('opening a chat clears only its unread number and lowers the total badge', () => {
+  const queryClient = new QueryClient();
+  const chatsKey = chatKeys.chats(1, 'Patient');
+  queryClient.setQueryData(chatsKey, [
+    { id: 1, unreadMessagesCount: 3 }, { id: 2, unreadMessagesCount: 5 },
+  ]);
+  // An older total from the hub must not survive.
+  queryClient.setQueryData(chatKeys.unread(1, 'Patient'), 8);
+  assert.equal(totalUnread(queryClient.getQueryData(chatsKey)), 8);
+  clearChatUnread(queryClient, 1, 'Patient', 1);
+  const chats = queryClient.getQueryData(chatsKey);
+  assert.equal(chats[0].unreadMessagesCount, 0);
+  assert.equal(chats[1].unreadMessagesCount, 5);
+  assert.equal(totalUnread(chats), 5);
+  assert.equal(queryClient.getQueryData(chatKeys.unread(1, 'Patient')), null);
+  // Another role's cache is not touched.
+  assert.equal(queryClient.getQueryData(chatKeys.chats(1, 'Doctor')), undefined);
+});
+
+function fakeHub() {
+  return {
+    handlers: new Map(), stops: 0, state: 'Disconnected',
+    on(event, callback) { this.handlers.set(event, callback); },
+    off(event, callback) { if (this.handlers.get(event) === callback) this.handlers.delete(event); },
+    onreconnecting() {}, onreconnected() {}, onclose() {},
+    async start() { this.state = 'Connected'; },
+    async stop() { this.stops++; this.state = 'Disconnected'; },
+  };
+}
+
+test('ReceiveNotification reaches consumers and adds the notification to the caches', async () => {
+  const store = createSessionStore();
+  store.establish(jwt({ role: 'Patient' }), store.beginLogin());
+  const hub = fakeHub();
+  const service = createNotificationService({ store, createConnection: () => hub });
+  const received = [];
+  const release = service.acquire({ onNotification: notification => received.push(notification) });
+  const notification = { id: 9, type: 3, title: 'Medication added', message: 'Take it', isRead: false, createdAt: '2026-11-14T10:00:00Z' };
+  hub.handlers.get('ReceiveNotification')(notification);
+  hub.handlers.get('ReceiveNotification')({ title: 'No id' });
+  assert.deepEqual(received, [notification]);
+
+  const queryClient = new QueryClient();
+  const { version } = store.getSnapshot();
+  queryClient.setQueryData(['notifications', version], { items: [{ id: 1, isRead: true }], hasMore: false });
+  queryClient.setQueryData(['unreadCount', version], 2);
+  addNotificationToCache(queryClient, version, notification);
+  assert.deepEqual(queryClient.getQueryData(['notifications', version]).items.map(item => item.id), [9, 1]);
+  assert.equal(queryClient.getQueryData(['unreadCount', version]), 3);
+  release();
+  await flush();
+  assert.equal(hub.stops, 1);
+  store.logout();
+});
+
+test('ForceLogout from either hub clears the session with the right reason and stops the hub', async () => {
+  for (const [reason, expected] of [['blocked', 'blocked'], ['deleted', 'deleted']]) {
+    const store = createSessionStore();
+    store.establish(jwt({ role: 'Doctor' }), store.beginLogin());
+    const hub = fakeHub();
+    const notifications = createNotificationService({ store, createConnection: () => hub });
+    const release = notifications.acquire({});
+    hub.handlers.get('ForceLogout')({ reason });
+    assert.equal(store.getSnapshot().session, null);
+    assert.equal(store.getSnapshot().reason, expected);
+    await flush();
+    assert.equal(hub.stops, 1);
+    release();
+  }
+  const store = createSessionStore();
+  store.establish(jwt({ role: 'Patient' }), store.beginLogin());
+  const hub = fakeHub();
+  const chat = createChatService({ store, createConnection: () => hub });
+  const release = chat.acquire({});
+  hub.handlers.get('ForceLogout')({ reason: 'blocked' });
+  assert.equal(store.getSnapshot().session, null);
+  assert.equal(store.getSnapshot().reason, 'blocked');
+  await flush();
+  assert.equal(hub.stops, 1);
+  release();
 });

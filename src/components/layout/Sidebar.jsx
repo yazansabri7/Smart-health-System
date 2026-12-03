@@ -1,4 +1,5 @@
 import {
+  Badge,
   Box,
   Button,
   Divider,
@@ -11,8 +12,10 @@ import {
 } from '@mui/material';
 import { NavLink } from 'react-router-dom';
 import MaterialIcon from './MaterialIcon';
+import { useUnreadMessagesCount } from '../../hooks/useChats.js';
 
 export default function Sidebar({ role, navigation, collapsed, onNavigate, onLogout }) {
+  const unreadMessages = useUnreadMessagesCount(role);
   let logoutTooltip = '';
   if (!onLogout) {
     logoutTooltip = 'Logout is unavailable until authentication is connected';
@@ -85,7 +88,13 @@ export default function Sidebar({ role, navigation, collapsed, onNavigate, onLog
               }}
             >
               <ListItemIcon sx={{ minWidth: collapsed ? 0 : 38, color: 'inherit' }}>
-                <MaterialIcon name={item.icon} />
+                {item.label === 'Messages' ? (
+                  <Badge badgeContent={unreadMessages} color="error" overlap="circular" max={99}
+                    anchorOrigin={{ vertical: 'top', horizontal: 'right' }} invisible={!(unreadMessages > 0)}
+                    sx={{ overflow: 'visible' }}>
+                    <MaterialIcon name={item.icon} />
+                  </Badge>
+                ) : <MaterialIcon name={item.icon} />}
               </ListItemIcon>
               {!collapsed && (
                 <ListItemText primary={item.label} slotProps={{ primary: { fontSize: 14, fontWeight: 500 } }} />

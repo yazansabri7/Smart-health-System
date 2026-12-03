@@ -180,7 +180,10 @@ export const resetSchema = yup.object({
     .matches(/[A-Z]/, "Password must contains uppercase letter")
     .matches(/[a-z]/, "Password must contains lowercase letter")
     .matches(/[0-9]/, "Password must contains number"),
-  code: yup.string().required("Code is Required check your Email"),
+  code: yup
+    .string()
+    .required("Code is Required check your Email")
+    .matches(/^\d{6}$/, "The code must be 6 digits"),
   email: yup
     .string()
     .required("Email is Required")
@@ -242,4 +245,48 @@ export const docregisterSchema = yup.object({
     ),
   dateOfBirth: yup.string().required("Date of Birth is required"),
   gender: yup.string().required("Gender is required"),
+});
+
+export const rejectDoctorSchema = yup.object({
+  reason: yup
+    .string()
+    .trim()
+    .required("Please write the reason")
+    .min(5, "The reason must have at least 5 characters")
+    .max(500, "The reason cannot exceed 500 characters"),
+});
+
+// The reason for blocking or deleting a user (same rule as rejecting a doctor).
+export const userReasonSchema = rejectDoctorSchema;
+
+// Admin adds a doctor: same fields and rules as the registration, but the certificate is optional.
+export const addDoctorSchema = registerSchema
+  .pick(["fullName", "userName", "email", "password", "phoneNumber", "gender", "dateOfBirth", "city"])
+  .shape({
+    specialization: yup.string().trim().required("Specialization is required"),
+    certificate: yup
+      .mixed()
+      .nullable()
+      .test(
+        "certificate-size",
+        "Certificate size must not exceed 5 MB",
+        (file) => !file || file.size <= 5 * 1024 * 1024
+      ),
+  });
+
+// Admin edits a doctor. The form is given { activePatientsCount } as the yup context.
+export const editDoctorSchema = yup.object({
+  specialization: yup.string().trim().required("Specialization is required"),
+  isAvailable: yup.boolean(),
+  maxPatients: yup
+    .number()
+    .typeError("Max patients must be a number")
+    .integer("Max patients must be a whole number")
+    .min(1, "Max patients must be at least 1")
+    .max(200, "Max patients cannot exceed 200")
+    .test(
+      "not-below-active",
+      "Max patients cannot be lower than the current active patients",
+      (value, context) => value >= (context.options.context?.activePatientsCount ?? 0)
+    ),
 });

@@ -25,3 +25,24 @@ export function cacheSavedChatMessage(queryClient, saved, context) {
     return queryClient.invalidateQueries({ queryKey: key, exact: true });
   }
 }
+
+export function totalUnread(chats) {
+  let total = 0;
+  for (const chat of chats || []) {
+    if (Number.isSafeInteger(chat.unreadMessagesCount) && chat.unreadMessagesCount > 0) {
+      total += chat.unreadMessagesCount;
+    }
+  }
+  return total;
+}
+
+// The conversation was opened and read, so its unread number becomes 0 right away.
+export function clearChatUnread(queryClient, version, role, chatId) {
+  const key = chatKeys.chats(version, role);
+  const chats = queryClient.getQueryData(key);
+  if (chats?.some(chat => chat.id === chatId && chat.unreadMessagesCount > 0)) {
+    queryClient.setQueryData(key, chats.map(chat => (chat.id === chatId ? { ...chat, unreadMessagesCount: 0 } : chat)));
+  }
+  // Drop an older total from the hub; the badge is recomputed from the chats list.
+  queryClient.setQueryData(chatKeys.unread(version, role), null);
+}

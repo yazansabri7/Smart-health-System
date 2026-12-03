@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Alert, Avatar, Box, Button, Skeleton, List, ListItemButton, ListItemText, Paper, Stack, Typography } from '@mui/material';
+import { Alert, Avatar, Badge, Box, Button, Chip, Skeleton, List, ListItemButton, Paper, Stack, Typography } from '@mui/material';
+import { useLocation } from 'react-router-dom';
 import useAuth from '../../auth/useAuth.js';
 import useChats from '../../hooks/useChats.js';
 import useChatConnection from '../../hooks/useChatConnection.js';
@@ -7,11 +8,24 @@ import { chatService } from '../../services/signalrService.js';
 import ChatConversation from './ChatConversation.jsx';
 import { getChatUserId } from '../../auth/jwt.js';
 import CareIllustration from '../../components/layout/CareIllustration.jsx';
+import { isOwnMessage } from '../../services/chatMessages.js';
+
+const timeFormatter = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' });
+const dateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+
+// Today shows the time, any other day shows the date (in local time).
+function formatChatTime(value) {
+  const date = value ? new Date(value) : null;
+  if (!date || Number.isNaN(date.getTime())) return '';
+  return date.toDateString() === new Date().toDateString() ? timeFormatter.format(date) : dateFormatter.format(date);
+}
 
 function ChatWorkspace({ currentUserId, role }) {
   const chats = useChats(role);
   const status = useChatConnection(role);
-  const [selectedId, setSelectedId] = useState(null);
+  const location = useLocation();
+  // The My Doctors page can open a specific chat by sending its id.
+  const [selectedId, setSelectedId] = useState(location.state?.chatId ?? null);
   const availableChats = (chats.data || []).filter(chat => Number.isSafeInteger(chat.id) && chat.id > 0);
   const selectedChat = availableChats.find(chat => chat.id === selectedId);
   const conversationTitle = chat => {
@@ -49,8 +63,23 @@ function ChatWorkspace({ currentUserId, role }) {
               {availableChats.map(chat => (
                 <ListItemButton key={chat.id} selected={chat.id === selectedId} onClick={() => setSelectedId(chat.id)}
                   aria-label={conversationTitle(chat)} sx={{ minHeight: 76, borderRadius: 2, mb: 0.5, transition: 'background-color 160ms', '&.Mui-selected': { bgcolor: 'action.selected', color: 'primary.main' } }}>
-                  <Avatar sx={{ width: 36, height: 36, mr: 1.5, bgcolor: 'action.selected', color: 'primary.main', fontSize: 14 }} aria-hidden="true">{conversationTitle(chat).charAt(0).toUpperCase()}</Avatar>
-                  <ListItemText primary={conversationTitle(chat)} slotProps={{ primary: { fontWeight: 600, noWrap: true } }} />
+                  <Avatar src={chat.otherPartyProfilePicture || undefined} sx={{ width: 36, height: 36, mr: 1.5, bgcolor: 'action.selected', color: 'primary.main', fontSize: 14 }} aria-hidden="true">
+                    {conversationTitle(chat).split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase()}
+                  </Avatar>
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between">
+                      <Typography fontWeight={600} noWrap>{conversationTitle(chat)}</Typography>
+                      <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>{formatChatTime(chat.lastMessageAt)}</Typography>
+                    </Stack>
+                    <Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between">
+                      <Typography variant="body2" color="text.secondary" noWrap>
+                        {chat.lastMessage ? `${isOwnMessage({ senderId: chat.lastMessageSenderId }, currentUserId) ? 'You: ' : ''}${chat.lastMessage}` : 'No messages yet.'}
+                      </Typography>
+                      {chat.unreadMessagesCount > 0 && <Badge badgeContent={chat.unreadMessagesCount} color="primary" aria-label={`${chat.unreadMessagesCount} unread messages`}
+                        sx={{ flexShrink: 0, mr: 1.5, '& .MuiBadge-badge': { position: 'static', transform: 'none' } }} />}
+                    </Stack>
+                    {chat.isActive === false && <Chip size="small" variant="outlined" label="Conversation closed" sx={{ mt: 0.5 }} />}
+                  </Box>
                 </ListItemButton>
               ))}
             </List>
@@ -72,6 +101,8 @@ function ChatWorkspace({ currentUserId, role }) {
 
 export default function ChatPage({ role = 'Patient' }) {
   const { session, version } = useAuth();
+  const location = useLocation();
   const currentUserId = useMemo(() => getChatUserId(session?.token), [session?.token]);
-  return <ChatWorkspace key={`${role}-${version}`} currentUserId={currentUserId} role={role} />;
+  // A new location key (for example from a notification) opens the requested chat again.
+  return <ChatWorkspace key={`${role}-${version}-${location.key}`} currentUserId={currentUserId} role={role} />;
 }

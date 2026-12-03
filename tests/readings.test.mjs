@@ -86,7 +86,7 @@ test('GET my readings unwraps the confirmed response and passes cancellation wit
   assert.deepEqual(await getMyReadings({ signal }, {
     async get(path, config) {
       assert.equal(path, '/Readings/my');
-      assert.deepEqual(config, { signal });
+      assert.deepEqual(config, { signal, params: { page: 1, pageSize: 20 } });
       return { data: { success: true, data, errors: [], message: 'Readings retrieved successfully' } };
     },
   }), data);

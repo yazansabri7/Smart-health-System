@@ -2,11 +2,26 @@ import * as signalR from '@microsoft/signalr';
 import { authSession } from '../auth/session.js';
 import { isChatMessage } from './chatMessages.js';
 
-export const CHAT_HUB_URL = 'https://chatsystem.runasp.net/hubs/chat';
+// VITE_BASE_URL ends with "/api"; the hubs are on the same host at "/hubs/...".
+function buildHubUrl(apiUrl, path) {
+  if (!/^https?:\/\//.test(apiUrl)) return path;
+  return new URL(path, apiUrl).href;
+}
 
-function buildConnection(accessTokenFactory) {
+export function buildChatHubUrl(apiUrl) {
+  return buildHubUrl(apiUrl, '/hubs/chat');
+}
+
+export function buildNotificationHubUrl(apiUrl) {
+  return buildHubUrl(apiUrl, '/hubs/notifications');
+}
+
+export const CHAT_HUB_URL = buildChatHubUrl(import.meta.env?.VITE_BASE_URL || '');
+export const NOTIFICATION_HUB_URL = buildNotificationHubUrl(import.meta.env?.VITE_BASE_URL || '');
+
+function buildConnection(accessTokenFactory, hubUrl = CHAT_HUB_URL) {
   return new signalR.HubConnectionBuilder()
-    .withUrl(CHAT_HUB_URL, { accessTokenFactory })
+    .withUrl(hubUrl, { accessTokenFactory })
     .withAutomaticReconnect()
     // Transport errors may contain URLs with credentials; show safe UI errors.
     .configureLogging(signalR.LogLevel.None)
@@ -39,6 +54,9 @@ export function createChatService({ store = authSession, createConnection = buil
     if (!old) return;
     old.connection.off('ReceiveMessage', old.receive);
     old.connection.off('MessagesRead', old.read);
+    old.connection.off('ChatUpdated', old.chatUpdated);
+    old.connection.off('UpdateUnreadCount', old.unreadCount);
+    old.connection.off('ForceLogout', old.forceLogout);
     const stop = old.connection.stop().catch(() => {});
     // Wait for a pending negotiation to settle before starting a new session.
     stopping = Promise.all([stopping, stop, old.startPromise?.catch(() => {})]).then(() => undefined);
@@ -91,9 +109,23 @@ export function createChatService({ store = authSession, createConnection = buil
           typeof receipt.readAt !== 'string' || !Number.isFinite(Date.parse(receipt.readAt))) return;
       consumers.forEach(consumer => consumer.onMessagesRead?.(receipt));
     };
+    candidate.chatUpdated = update => {
+      if (!isCurrent(candidate) || !Number.isSafeInteger(update?.chatId) || update.chatId <= 0) return;
+      consumers.forEach(consumer => consumer.onChatUpdated?.(update));
+    };
+    candidate.unreadCount = count => {
+      if (!isCurrent(candidate) || !Number.isSafeInteger(count) || count < 0) return;
+      consumers.forEach(consumer => consumer.onUnreadCount?.(count));
+    };
+    candidate.forceLogout = payload => {
+      if (isCurrent(candidate)) store.forceLogout(payload?.reason);
+    };
     entry = candidate;
     candidate.connection.on('ReceiveMessage', candidate.receive);
     candidate.connection.on('MessagesRead', candidate.read);
+    candidate.connection.on('ChatUpdated', candidate.chatUpdated);
+    candidate.connection.on('UpdateUnreadCount', candidate.unreadCount);
+    candidate.connection.on('ForceLogout', candidate.forceLogout);
     candidate.connection.onreconnecting(() => {
       if (isCurrent(candidate)) publish('Reconnecting');
     });
@@ -135,10 +167,15 @@ export function createChatService({ store = authSession, createConnection = buil
     let saved;
     try {
       saved = await candidate.connection.invoke('SendMessage', chatId, content.trim());
-    } catch {
-      throw new Error('Unable to send your message. Please try again.');
+    } catch (error) {
+      // The backend text comes after "HubException:" in the SignalR error message.
+      const backendMessage = /HubException: (.+)$/s.exec(error?.message)?.[1]?.trim();
+      throw new Error(backendMessage || 'Unable to send your message. Please try again.', { cause: error });
     }
     if (!isCurrent(candidate)) throw new Error('Your chat session has ended.');
+    if (saved?.success === false && typeof saved.message === 'string' && saved.message.trim()) {
+      throw new Error(saved.message);
+    }
     if (!isChatMessage(saved) || saved.chatId !== chatId) {
       throw new Error('The server did not confirm this message. Please check the conversation before retrying.');
     }
@@ -181,4 +218,73 @@ export function createChatService({ store = authSession, createConnection = buil
   };
 }
 
+// A small hub for notifications: it also listens for ForceLogout.
+export function createNotificationService({ store = authSession, createConnection = accessTokenFactory => buildConnection(accessTokenFactory, NOTIFICATION_HUB_URL) } = {}) {
+  const consumers = new Set();
+  let entry = null;
+  let unsubscribeAuth;
+
+  function isCurrent(candidate) {
+    return entry === candidate && consumers.size > 0 &&
+      ['Patient', 'Doctor', 'Admin'].includes(store.getValidSession()?.role) && store.getSnapshot().version === candidate.version;
+  }
+
+  function dispose() {
+    const old = entry;
+    entry = null;
+    if (!old) return;
+    old.connection.off('ReceiveNotification', old.receive);
+    old.connection.off('ForceLogout', old.forceLogout);
+    old.connection.stop().catch(() => {});
+  }
+
+  function syncSession() {
+    const session = store.getValidSession();
+    const { version } = store.getSnapshot();
+    if (!consumers.size || !['Patient', 'Doctor', 'Admin'].includes(session?.role)) {
+      dispose();
+      return;
+    }
+    if (entry?.version === version) return;
+    dispose();
+    const candidate = { version };
+    candidate.connection = createConnection(() => {
+      if (!isCurrent(candidate)) throw new Error('Your notification session has ended.');
+      return store.getValidSession().token;
+    });
+    candidate.receive = notification => {
+      if (isCurrent(candidate) && Number.isSafeInteger(notification?.id) && typeof notification.title === 'string') {
+        consumers.forEach(consumer => consumer.onNotification?.(notification));
+      }
+    };
+    candidate.forceLogout = payload => {
+      if (isCurrent(candidate)) store.forceLogout(payload?.reason);
+    };
+    entry = candidate;
+    candidate.connection.on('ReceiveNotification', candidate.receive);
+    candidate.connection.on('ForceLogout', candidate.forceLogout);
+    // Notifications are still polled, so a failed start is not shown to the user.
+    candidate.connection.start().catch(() => {});
+  }
+
+  function acquire(consumer) {
+    consumers.add(consumer);
+    if (!unsubscribeAuth) unsubscribeAuth = store.subscribe(syncSession);
+    syncSession();
+    return () => {
+      consumers.delete(consumer);
+      // StrictMode may immediately reattach the page after its cleanup.
+      queueMicrotask(() => {
+        if (consumers.size) return;
+        unsubscribeAuth?.();
+        unsubscribeAuth = undefined;
+        dispose();
+      });
+    };
+  }
+
+  return { acquire };
+}
+
 export const chatService = createChatService();
+export const notificationService = createNotificationService();

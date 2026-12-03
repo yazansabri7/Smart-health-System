@@ -95,7 +95,7 @@ export default function Navbar({
             <MaterialIcon name={modeIcon} />
           </IconButton>
         </Tooltip>
-        {role === 'Patient' || role === 'Doctor' ? <NotificationBell /> : (
+        {role === 'Patient' || role === 'Doctor' || role === 'Admin' ? <NotificationBell /> : (
           <>
             <Tooltip title="Notifications">
               <IconButton

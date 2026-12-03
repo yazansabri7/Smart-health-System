@@ -5,6 +5,8 @@ export const chatKeys = {
   messageScope: (version, role = 'Patient') => [role === 'Doctor' ? 'doctorChatMessages' : 'chatMessages', version],
   messages: (version, chatId, role = 'Patient') => [...chatKeys.messageScope(version, role), chatId],
   receipts: (version, chatId, role = 'Patient') => ['chatReadReceipts', role, version, chatId],
+  // The total sent by the hub's UpdateUnreadCount event.
+  unread: (version, role = 'Patient') => ['chatUnreadCount', role, version],
 };
 
 function unwrap(response) {
@@ -18,16 +20,24 @@ export async function getPatientChats({ signal } = {}, client = api) {
   return unwrap(await client.get('/Patient/Chat', { signal }));
 }
 
-export async function getChatMessages(chatId, { signal } = {}, client = api) {
+export const MESSAGES_PAGE_SIZE = 50;
+
+// "before" is the id of the oldest loaded message; the answer is the older page.
+function messagePage({ signal, before }) {
+  if (before == null) return { signal };
+  return { signal, params: { before, take: MESSAGES_PAGE_SIZE } };
+}
+
+export async function getChatMessages(chatId, { signal, before } = {}, client = api) {
   if (!Number.isSafeInteger(chatId) || chatId <= 0) throw new Error('Select a valid conversation.');
-  return unwrap(await client.get(`/Patient/Chat/${chatId}/Messages`, { signal }));
+  return unwrap(await client.get(`/Patient/Chat/${chatId}/Messages`, messagePage({ signal, before })));
 }
 
 export async function getDoctorChats({ signal } = {}, client = api) {
   return unwrap(await client.get('/Doctor/Chat', { signal }));
 }
 
-export async function getDoctorChatMessages(chatId, { signal } = {}, client = api) {
+export async function getDoctorChatMessages(chatId, { signal, before } = {}, client = api) {
   if (!Number.isSafeInteger(chatId) || chatId <= 0) throw new Error('Select a valid conversation.');
-  return unwrap(await client.get(`/Doctor/Chat/${chatId}/Messages`, { signal }));
+  return unwrap(await client.get(`/Doctor/Chat/${chatId}/Messages`, messagePage({ signal, before })));
 }

@@ -156,8 +156,8 @@ export default function ResetPassword() {
   function handleDigitChange(field, index, value) {
     const code = String(field.value || "");
     const digit = value.replace(/\D/g, "");
-    // Spaces preserve empty positions in the five separate input boxes.
-    const digits = code.padEnd(5, " ").split("");
+    // Spaces preserve empty positions in the six separate input boxes.
+    const digits = code.padEnd(6, " ").split("");
 
     if (!digit) {
       digits[index] = " ";
@@ -167,7 +167,7 @@ export default function ResetPassword() {
 
     digits[index] = digit.slice(-1);
     field.onChange(digits.join("").trimEnd());
-    if (index < 4) {
+    if (index < 5) {
       otpRefs.current[index + 1]?.focus();
     }
   }
@@ -176,14 +176,14 @@ export default function ResetPassword() {
     const pastedCode = event.clipboardData
       .getData("text")
       .replace(/\D/g, "")
-      .slice(0, 5);
+      .slice(0, 6);
     if (!pastedCode) {
       return;
     }
 
     event.preventDefault();
     field.onChange(pastedCode);
-    const focusIndex = Math.min(pastedCode.length, 4);
+    const focusIndex = Math.min(pastedCode.length, 5);
     otpRefs.current[focusIndex]?.focus();
   }
 
@@ -194,7 +194,7 @@ export default function ResetPassword() {
     if (event.key === "ArrowLeft" && index > 0) {
       otpRefs.current[index - 1]?.focus();
     }
-    if (event.key === "ArrowRight" && index < 4) {
+    if (event.key === "ArrowRight" && index < 5) {
       otpRefs.current[index + 1]?.focus();
     }
   }
@@ -602,7 +602,7 @@ export default function ResetPassword() {
                       fontWeight: 600,
                     }}
                   >
-                    5-Digit Verification Code
+                    6-Digit Verification Code
                   </Typography>
 
                   <Typography
@@ -628,11 +628,11 @@ export default function ResetPassword() {
                           sx={{
                             display: "grid",
                             gridTemplateColumns:
-                              "repeat(5, minmax(0, 1fr))",
+                              "repeat(6, minmax(0, 1fr))",
                             gap: { xs: 1, sm: 1.5 },
                           }}
                         >
-                          {[0, 1, 2, 3, 4].map((index) => (
+                          {[0, 1, 2, 3, 4, 5].map((index) => (
                               <TextField
                                 key={index}
                                 inputRef={(element) => {

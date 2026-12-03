@@ -4,6 +4,7 @@ import { chatKeys } from '../api/chat.js';
 import { authSession } from '../auth/session.js';
 import { chatService } from '../services/signalrService.js';
 import { isOwnMessage } from '../services/chatMessages.js';
+import { clearChatUnread } from '../services/chatReadReceipts.js';
 import useAuth from '../auth/useAuth.js';
 
 export default function useMarkChatRead(chatId, role, status, currentUserId) {
@@ -31,6 +32,7 @@ export default function useMarkChatRead(chatId, role, status, currentUserId) {
       running = true;
       try {
         await chatService.markMessagesAsRead(chatId);
+        if (authSession.getSnapshot().version === version) clearChatUnread(queryClient, version, role, chatId);
         if (active()) setError(null);
       } catch {
         if (active()) setError('Read status could not be updated. Reopen the conversation or reconnect to retry.');

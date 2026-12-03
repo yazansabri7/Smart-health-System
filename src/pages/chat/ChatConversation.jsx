@@ -1,9 +1,10 @@
 import TemporaryAlert from '../../components/layout/TemporaryAlert.jsx';
-import { Fragment, useEffect, useRef } from 'react';
-import { Alert, Avatar, Box, Button, CircularProgress, IconButton, Stack, TextField, Typography } from '@mui/material';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import { Alert, Avatar, Box, Button, Chip, CircularProgress, IconButton, Stack, TextField, Typography } from '@mui/material';
 import { useForm, useWatch } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
-import useChatMessages from '../../hooks/useChatMessages.js';
+import useChatMessages, { useLoadOlderMessages } from '../../hooks/useChatMessages.js';
+import { MESSAGES_PAGE_SIZE } from '../../api/chat.js';
 import useSendChatMessage from '../../hooks/useSendChatMessage.js';
 import MaterialIcon from '../../components/layout/MaterialIcon.jsx';
 import { chatMessageSchema } from '../../validations/chatSchema.js';
@@ -16,6 +17,9 @@ const dayFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
 
 export default function ChatConversation({ chat, title, role = 'Patient', status, currentUserId, onBack }) {
   const messages = useChatMessages(chat.id, role);
+  const loadOlder = useLoadOlderMessages(chat.id, role);
+  const [noOlderMessages, setNoOlderMessages] = useState(false);
+  const scrollBefore = useRef(null);
   const send = useSendChatMessage(role);
   const readError = useMarkChatRead(chat.id, role, status, currentUserId);
   const { register, handleSubmit, reset, control, formState: { errors, isSubmitting } } = useForm({
@@ -26,16 +30,41 @@ export default function ChatConversation({ chat, title, role = 'Patient', status
   const scrollArea = useRef(null);
   const followLatest = useRef(true);
   const connected = status === 'Connected';
+  const closed = chat.isActive === false;
   const pending = send.isPending || isSubmitting;
 
+  // A full first page means there may be older messages.
+  const canLoadOlder = !noOlderMessages && (messages.data?.length || 0) >= MESSAGES_PAGE_SIZE;
+
   useEffect(() => {
+    if (scrollBefore.current !== null && scrollArea.current) {
+      // Older messages were added at the top: keep the same message in view.
+      scrollArea.current.scrollTop = scrollArea.current.scrollHeight - scrollBefore.current;
+      scrollBefore.current = null;
+      return;
+    }
     if (followLatest.current && scrollArea.current) {
       scrollArea.current.scrollTop = scrollArea.current.scrollHeight;
     }
   }, [messages.data]);
 
+  async function handleLoadOlder() {
+    const area = scrollArea.current;
+    if (!area || loadOlder.isPending || !messages.data?.length) return;
+    // Remember how far the top was from the bottom, so the view does not jump.
+    scrollBefore.current = area.scrollHeight - area.scrollTop;
+    try {
+      const older = await loadOlder.mutateAsync(messages.data[0].id);
+      if (older.length < MESSAGES_PAGE_SIZE) setNoOlderMessages(true);
+      if (older.length === 0) scrollBefore.current = null;
+    } catch {
+      // The error is shown above the messages; the button stays for a retry.
+      scrollBefore.current = null;
+    }
+  }
+
   async function handleSend(data) {
-    if (sending.current || !connected) return;
+    if (sending.current || !connected || closed) return;
     sending.current = true;
     try {
       await send.mutateAsync({ chatId: chat.id, content: data.content });
@@ -56,15 +85,18 @@ export default function ChatConversation({ chat, title, role = 'Patient', status
         <Avatar sx={{ bgcolor: 'action.selected', color: 'primary.main' }}>{title.charAt(0).toUpperCase()}</Avatar>
         <Box sx={{ minWidth: 0 }}><Typography component="h3" variant="h6" noWrap>{title}</Typography>
           <Typography variant="caption" color="text.secondary">{role === 'Doctor' ? 'Patient conversation' : 'Doctor conversation'}</Typography></Box>
+        {closed && <Chip size="small" variant="outlined" label="Conversation closed" />}
       </Stack>
       {messages.isError && <Alert severity="error" action={
         <Button color="inherit" disabled={messages.isFetching} onClick={() => messages.refetch()}>Try again</Button>
       }>Unable to load messages. Please try again.</Alert>}
+      {loadOlder.isError && <Alert severity="error">Unable to load older messages. Please try again.</Alert>}
       {messages.isFetching && <Typography variant="body2" color="text.secondary" role="status">Loading message history...</Typography>}
       <Box ref={scrollArea} role="log" aria-label="Conversation messages" aria-live="polite"
         onScroll={() => {
           const area = scrollArea.current;
           followLatest.current = area.scrollHeight - area.scrollTop - area.clientHeight < 80;
+          if (area.scrollTop < 40 && canLoadOlder) handleLoadOlder();
         }}
         sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: { xs: 2, md: 3 }, bgcolor: 'background.default',
           backgroundImage: theme => `radial-gradient(${theme.palette.divider} 1px, transparent 1px)`, backgroundSize: '24px 24px' }}>
@@ -77,6 +109,11 @@ export default function ChatConversation({ chat, title, role = 'Patient', status
           <Typography color="text.secondary">No messages yet.</Typography>
         ) : (
           <Stack>
+            {canLoadOlder && <Button size="small" disabled={loadOlder.isPending} onClick={handleLoadOlder}
+              startIcon={loadOlder.isPending ? <CircularProgress size={16} color="inherit" /> : undefined}
+              sx={{ alignSelf: 'center', borderRadius: 3 }}>
+              {loadOlder.isPending ? 'Loading...' : 'Load older messages'}
+            </Button>}
             {(messages.data || []).filter(message => message.chatId === chat.id).map((message, index, visibleMessages) => {
               const mine = isOwnMessage(message, currentUserId);
               const previous = visibleMessages[index - 1];
@@ -108,10 +145,10 @@ export default function ChatConversation({ chat, title, role = 'Patient', status
       {send.isError && <TemporaryAlert key={send.submittedAt} severity="error">{send.error.message}</TemporaryAlert>}
       {readError && <Typography variant="caption" color="text.secondary" role="status">{readError}</Typography>}
       <Stack component="form" noValidate onSubmit={event => handleSubmit(handleSend)(event)} direction="row" spacing={1.5} alignItems="flex-end" sx={{ p: 2, borderTop: 1, borderColor: 'divider', flexShrink: 0 }}>
-        <TextField label="Message" {...register('content')} error={!!errors.content} helperText={errors.content?.message}
-          multiline minRows={1} maxRows={4} fullWidth disabled={pending}
+        <TextField label="Message" {...register('content')} error={!!errors.content} helperText={closed ? 'This conversation is closed.' : errors.content?.message}
+          multiline minRows={1} maxRows={4} fullWidth disabled={pending || closed}
           sx={{ '& .MuiOutlinedInput-root': { borderRadius: 3 } }} />
-        <Button type="submit" variant="contained" disabled={!connected || pending || !content.trim()}
+        <Button type="submit" variant="contained" disabled={!connected || closed || pending || !content.trim()}
           startIcon={pending ? <CircularProgress size={18} color="inherit" /> : <MaterialIcon name="send" />}
           sx={{ alignSelf: 'flex-end', minHeight: 44, borderRadius: 3 }}>
           {pending ? 'Sending...' : 'Send'}

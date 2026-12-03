@@ -2,6 +2,7 @@ import TemporaryAlert from '../../components/layout/TemporaryAlert.jsx';
 import { Alert, Box, Button, Chip, CircularProgress, LinearProgress, Paper, Stack, Typography } from '@mui/material';
 import ProfilePictureControls from './ProfilePictureControls.jsx';
 import useDoctorProfile from '../../hooks/useDoctorProfile.js';
+import useDownloadCertificate from '../../hooks/useDownloadCertificate.js';
 import { useState } from 'react';
 import useAuth from '../../auth/useAuth.js';
 import EditDoctorProfileDialog from './EditDoctorProfileDialog.jsx';
@@ -12,6 +13,8 @@ function DoctorProfileContent() {
   const [updated, setUpdated] = useState(false);
   const [pictureUpdated, setPictureUpdated] = useState(false);
   const { data: profile, isPending, isError, isFetching, refetch } = useDoctorProfile();
+  const certificate = useDownloadCertificate();
+  const certificateMessage = certificate.error?.response?.data?.message || certificate.error?.message;
   const name = profile?.fullName?.trim() || '';
   const initials = name.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
   const active = profile?.activePatientsCount;
@@ -39,6 +42,14 @@ function DoctorProfileContent() {
           {pictureUpdated && <TemporaryAlert key={pictureUpdated} onClose={() => setPictureUpdated(false)} severity="success">Profile picture updated successfully.</TemporaryAlert>}
           <Button variant="outlined" startIcon={<MaterialIcon name="edit" />} sx={{ alignSelf: 'flex-start', borderRadius: 3 }}
             onClick={() => { setUpdated(false); setEditing(true); }}>Edit Profile</Button>
+          {certificate.isError && <TemporaryAlert key={certificate.submittedAt} severity="error">
+            {typeof certificateMessage === 'string' && certificateMessage.trim() ? certificateMessage : 'Unable to download your certificate. Please try again.'}
+          </TemporaryAlert>}
+          <Button variant="outlined" disabled={certificate.isPending} onClick={() => certificate.mutate()}
+            startIcon={certificate.isPending ? <CircularProgress size={18} color="inherit" /> : <MaterialIcon name="download" />}
+            sx={{ alignSelf: 'flex-start', borderRadius: 3 }}>
+            {certificate.isPending ? 'Downloading...' : 'Download my certificate'}
+          </Button>
           {editing && <EditDoctorProfileDialog profile={profile} onClose={() => setEditing(false)}
             onUpdated={() => { setEditing(false); setUpdated(Date.now()); }} />}
           <Paper variant="outlined" sx={{ p: { xs: 3, md: 4 }, borderRadius: 3, borderTop: 4, borderTopColor: 'primary.main', backgroundImage: theme => `linear-gradient(110deg, ${theme.palette.action.selected}, ${theme.palette.background.paper})` }}>
