@@ -7,6 +7,7 @@ import usePatientDetails from '../../hooks/usePatientDetails.js';
 import usePatientReadings from '../../hooks/usePatientReadings.js';
 import usePatientMedications from '../../hooks/usePatientMedications.js';
 import ReadingHistory from '../readings/ReadingHistory.jsx';
+import PatientAnalysisSection from '../readings/PatientAnalysisSection.jsx';
 import useRemovePatient from '../../hooks/useRemovePatient.js';
 import { formatMedicationCreatedAt } from '../../services/medicationDates.js';
 
@@ -102,6 +103,7 @@ export default function PatientDetails() {
           </Box>
           <ReadingHistory query={readings} readOnly title="Readings" emptyText="No readings yet."
             errorText={loadErrorText(readings.error, 'Unable to load the readings. Please try again.')} />
+          <PatientAnalysisSection patientId={patientId} />
           <Paper component="section" aria-labelledby="patient-medications-title" variant="outlined" sx={{ p: { xs: 3, md: 4 }, borderRadius: 3, maxWidth: 760 }}>
             <Typography id="patient-medications-title" component="h3" variant="h6" sx={{ mb: 3 }}>Medications</Typography>
             {medications.isPending ? (
