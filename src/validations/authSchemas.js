@@ -187,6 +187,22 @@ export const resetSchema = yup.object({
     .email("Invalid Email Format"),
 });
 
+export const resubmitCertificateSchema = yup.object({
+  email: yup
+    .string()
+    .required("Email is Required")
+    .email("Invalid Email Format"),
+  password: yup.string().required("Password is Required"),
+  certificate: yup
+    .mixed()
+    .required("Please upload your certificate")
+    .test(
+      "certificate-size",
+      "Certificate size must not exceed 5 MB",
+      (file) => !file || file.size <= 5 * 1024 * 1024
+    ),
+});
+
 export const docregisterSchema = yup.object({
   fullName: yup
     .string()
@@ -217,9 +233,13 @@ export const docregisterSchema = yup.object({
     .trim()
     .required("specialization is Required"),
   certificate: yup
-    .string()
-    .trim()
-    .required("certificate is Required"),
+    .mixed()
+    .required("Please upload your certificate")
+    .test(
+      "certificate-size",
+      "Certificate size must not exceed 5 MB",
+      (file) => !file || file.size <= 5 * 1024 * 1024
+    ),
   dateOfBirth: yup.string().required("Date of Birth is required"),
   gender: yup.string().required("Gender is required"),
 });

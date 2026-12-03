@@ -11,12 +11,18 @@ import Navbar from '../components/navbar/Navbar';
 import Sidebar from '../components/layout/Sidebar';
 import useAuth from '../auth/useAuth.js';
 import { authSession } from '../auth/session.js';
+import { logoutUser } from '../api/account.js';
 import { createDashboardTheme } from '../config/theme.js';
 
 export default function DashboardLayout({ role, navigation }) {
   const { session } = useAuth();
   const user = session?.user;
-  const onLogout = authSession.logout;
+  function onLogout() {
+    // Tell the backend, but never wait for it or stop if it fails.
+    logoutUser().catch(() => {});
+    // The request reads the token on the next tick, so clear the session right after that.
+    setTimeout(() => authSession.logout(), 0);
+  }
   const isDesktop = useMediaQuery('(min-width:768px)');
   const isWideScreen = useMediaQuery('(min-width:1200px)');
   const [expanded, setExpanded] = useState(null);

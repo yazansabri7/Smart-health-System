@@ -5,6 +5,7 @@ import Login from './pages/login/Login';
 import SendCode from './pages/sendcode/SendCode';
 import ResetPassword from './pages/reset/ResetPassword';
 import DoctorRegister from './pages/docregister/DoctorRegister';
+import ResubmitCertificate from './pages/docregister/ResubmitCertificate';
 import PatientLayout from './layouts/PatientLayout';
 import DoctorLayout from './layouts/DoctorLayout';
 import AdminLayout from './layouts/AdminLayout';
@@ -32,6 +33,7 @@ const router = createBrowserRouter([
       { path: '/sendcode', element: <SendCode /> },
       { path: '/resetpassword', element: <ResetPassword /> },
       { path: '/docregister', element: <DoctorRegister /> },
+      { path: '/resubmit-certificate', element: <ResubmitCertificate /> },
     ],
   },
   {

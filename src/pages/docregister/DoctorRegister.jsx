@@ -215,7 +215,7 @@ export default function DoctorRegister() {
       password: "",
       confirmPassword: "",
       specialization: "",
-      certificate: "",
+      certificate: null,
       dateOfBirth: "",
       gender: "",
     },
@@ -229,10 +229,19 @@ export default function DoctorRegister() {
 
       setSuccess(true);
       setOpenSuccess(true);
-    } catch {
-      setServerError(
-        "Registration failed. Please check your information and try again."
-      );
+    } catch (error) {
+      const backendErrors = error.response?.data?.errors;
+      const backendMessage = error.response?.data?.message;
+
+      if (Array.isArray(backendErrors) && backendErrors.length > 0) {
+        setServerError(backendErrors.join("\n"));
+      } else if (typeof backendMessage === "string" && backendMessage.trim()) {
+        setServerError(backendMessage);
+      } else {
+        setServerError(
+          "Registration failed. Please check your information and try again."
+        );
+      }
     }
   }
 
@@ -241,6 +250,19 @@ export default function DoctorRegister() {
 
   const selectedSpecialization =
     watch("specialization") || "";
+
+  const certificate = watch("certificate");
+
+  function handleCertificateChange(event) {
+    const selected = event.target.files?.[0];
+    event.target.value = "";
+    if (!selected) return;
+    setValue("certificate", selected, {
+      shouldValidate: true,
+      shouldDirty: true,
+      shouldTouch: true,
+    });
+  }
 
   const passwordChecks = [
     password.length >= 8,
@@ -522,7 +544,7 @@ export default function DoctorRegister() {
         {serverError && (
           <TemporaryAlert key={request.submittedAt}
             severity="error"
-            sx={{ mb: 2, borderRadius: 3 }}
+            sx={{ mb: 2, borderRadius: 3, whiteSpace: "pre-line" }}
           >
             {serverError}
           </TemporaryAlert>
@@ -924,7 +946,7 @@ export default function DoctorRegister() {
                   )}
                 </Box>
 
-                {/* Medical Certificate - String */}
+                {/* Medical Certificate - File */}
                 <Box
                   sx={{
                     bgcolor: colors.field,
@@ -975,22 +997,65 @@ export default function DoctorRegister() {
                           color: colors.muted,
                         }}
                       >
-                        Enter your certificate or license reference
+                        Upload your certificate or license document
                       </Typography>
                     </Box>
                   </Stack>
 
                   <FormField
-                    label="Certificate Reference"
+                    label="Certificate File"
                     error={errors.certificate}
                   >
-                    <TextField
-                      {...getFieldProps("certificate")}
-                      placeholder="Enter certificate reference"
-                      slotProps={{
-                        input: getIconAdornment("workspace_premium"),
-                      }}
-                    />
+                    <Stack
+                      direction="row"
+                      spacing={1.5}
+                      alignItems="center"
+                      sx={{ minWidth: 0 }}
+                    >
+                      <Button
+                        component="label"
+                        variant="outlined"
+                        startIcon={<MaterialIcon name="upload_file" />}
+                        sx={{
+                          flexShrink: 0,
+                          borderRadius: "12px",
+                          textTransform: "none",
+                          fontWeight: 700,
+                          color: colors.primary,
+                          borderColor: errors.certificate
+                            ? "#ba1a1a"
+                            : colors.primary,
+                        }}
+                      >
+                        Upload certificate
+                        <input
+                          type="file"
+                          name="certificate"
+                          aria-label="Upload certificate"
+                          style={{
+                            position: "absolute",
+                            width: 1,
+                            height: 1,
+                            overflow: "hidden",
+                            clipPath: "inset(50%)",
+                          }}
+                          onChange={handleCertificateChange}
+                        />
+                      </Button>
+
+                      <Typography
+                        sx={{
+                          fontSize: 12,
+                          color: colors.muted,
+                          minWidth: 0,
+                          overflowWrap: "anywhere",
+                        }}
+                      >
+                        {certificate
+                          ? `${certificate.name} (${(certificate.size / 1024 / 1024).toFixed(2)} MB)`
+                          : "No file selected"}
+                      </Typography>
+                    </Stack>
                   </FormField>
 
                   <Stack
@@ -1015,10 +1080,9 @@ export default function DoctorRegister() {
                         lineHeight: 1.6,
                       }}
                     >
-                      Certificate details are collected as text.
-                      Document uploads are not available yet.
-                      Credential verification may be required
-                      before practicing through the platform.
+                      Any file type is accepted, up to 5 MB.
+                      An admin will review your certificate
+                      before your account is activated.
                     </Typography>
                   </Stack>
                 </Box>
@@ -1199,9 +1263,9 @@ export default function DoctorRegister() {
               mb: 3,
             }}
           >
-            Your doctor account has been created
-            successfully. Please check your email
-            for any required account activation steps.
+            Your account will be activated after an admin
+            reviews your certificate. Please confirm your
+            email first.
           </Typography></TemporaryAlert>
 
           <Box
@@ -1227,9 +1291,8 @@ export default function DoctorRegister() {
                 color: colors.muted,
               }}
             >
-              Your professional credentials may require
-              additional verification before your doctor
-              account is approved.
+              Your certificate will be reviewed by an admin
+              before your doctor account is approved.
             </Typography>
           </Box>
 

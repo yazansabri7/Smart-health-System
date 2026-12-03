@@ -19,8 +19,8 @@ export default function usePatientProfile() {
       if (!authSession.getValidSession() || authSession.getSnapshot().version !== version) {
         throw new Error('Your session has changed. Please sign in again.');
       }
-      const profile = response.data;
-      if (!profile || typeof profile !== 'object' || Array.isArray(profile) || profile.success === false) {
+      const profile = response.data?.data;
+      if (response.data?.success === false || !profile || typeof profile !== 'object' || Array.isArray(profile)) {
         throw new Error('Unable to load your profile.');
       }
       return profile;
