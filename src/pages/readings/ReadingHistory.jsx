@@ -12,7 +12,7 @@ function formatDate(timestamp) {
   return date && !Number.isNaN(date.getTime()) ? dateFormatter.format(date) : 'Date unavailable';
 }
 
-export default function ReadingHistory({ query }) {
+export default function ReadingHistory({ query, readOnly = false, title = 'Reading History', emptyText = 'No readings yet. Add your first reading above.', errorText = 'Unable to load your readings. Please try again.' }) {
   const [selectedReading, setSelectedReading] = useState(null);
   const [updateSuccess, setUpdateSuccess] = useState(false);
   const [readingToDelete, setReadingToDelete] = useState(null);
@@ -31,7 +31,7 @@ export default function ReadingHistory({ query }) {
   return (
     <Paper component="section" aria-labelledby="reading-history-title" variant="outlined"
       sx={{ mt: 3, p: { xs: 3, md: 4 }, borderRadius: 3, maxWidth: 760 }}>
-      <Typography id="reading-history-title" component="h3" variant="h6" sx={{ mb: 3 }}>Reading History</Typography>
+      <Typography id="reading-history-title" component="h3" variant="h6" sx={{ mb: 3 }}>{title}</Typography>
       {query.isPending ? (
         <Stack direction="row" spacing={1.5} alignItems="center" role="status">
           <CircularProgress size={20} aria-label="Loading readings" />
@@ -41,13 +41,13 @@ export default function ReadingHistory({ query }) {
         <Alert severity="error" action={
           <Button color="inherit" disabled={query.isFetching} onClick={() => query.refetch()}>Try again</Button>
         }>
-          Unable to load your readings. Please try again.
+          {errorText}
         </Alert>
       ) : (
         <>
           {query.isFetching && <Typography role="status" color="text.secondary" sx={{ mb: 2 }}>Refreshing readings...</Typography>}
           {query.data.length === 0 ? (
-            <Typography color="text.secondary">No readings yet. Add your first reading above.</Typography>
+            <Typography color="text.secondary">{emptyText}</Typography>
           ) : (
             <Stack component="ul" spacing={2.5} divider={<Divider component="li" role="presentation" />}
               sx={{ listStyle: 'none', p: 0, m: 0 }}>
@@ -73,24 +73,31 @@ export default function ReadingHistory({ query }) {
                     <Stack spacing={0.5} sx={{ textAlign: { xs: 'left', sm: 'right' } }}>
                       {hasPressure && <Typography>{systolic ?? '—'} / {diastolic ?? '—'} mmHg</Typography>}
                       {hasGlucose && <Typography>{glucoseLevel} mg/dL</Typography>}
-                      <Button size="small" disabled={reading.id == null || (!hasPressure && !hasGlucose)}
+                      {!readOnly && <Button size="small" disabled={reading.id == null || (!hasPressure && !hasGlucose)}
                         onClick={() => { setUpdateSuccess(false); setSelectedReading(reading); }}
                         aria-label={`Edit ${type.toLowerCase()} reading from ${formatDate(reading.timestamp)}`}
                         sx={{ alignSelf: { xs: 'flex-start', sm: 'flex-end' }, borderRadius: 3 }}>
                         Edit
-                      </Button>
-                      <Button size="small" color="error" disabled={!Number.isSafeInteger(reading.id) || reading.id <= 0}
+                      </Button>}
+                      {!readOnly && <Button size="small" color="error" disabled={!Number.isSafeInteger(reading.id) || reading.id <= 0}
                         startIcon={<MaterialIcon name="delete_outline" sx={{ fontSize: 18 }} />}
                         onClick={() => { setDeleteSuccess(false); setReadingToDelete(reading.id); }}
                         aria-label={`Delete ${type.toLowerCase()} reading from ${formatDate(reading.timestamp)}`}
                         sx={{ alignSelf: { xs: 'flex-start', sm: 'flex-end' }, borderRadius: 3 }}>
                         Delete
-                      </Button>
+                      </Button>}
                     </Stack>
                   </Box>
                 );
               })}
             </Stack>
+          )}
+          {query.hasNextPage && (
+            <Button onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}
+              startIcon={query.isFetchingNextPage ? <CircularProgress size={18} color="inherit" /> : undefined}
+              sx={{ mt: 3, borderRadius: 3 }}>
+              {query.isFetchingNextPage ? 'Loading...' : 'Load more'}
+            </Button>
           )}
         </>
       )}

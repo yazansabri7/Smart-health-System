@@ -376,7 +376,7 @@ try {
         historyRequests++;
         assert.equal(request.method, 'GET');
         assert.equal(url.pathname, '/api/Readings/my');
-        assert.equal(url.search, '');
+        assert.equal(url.search, '?page=1&pageSize=20');
         assert.ok(request.headers.Authorization);
         const body = JSON.stringify({ success: historyStatus === 200, data: historyReadings, errors: [], message: 'Synthetic backend metadata' });
         await delay(300);
@@ -908,14 +908,14 @@ try {
   await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Backspace' });
   await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Backspace' });
   await check(`document.activeElement.getAttribute('aria-label') === 'Verification digit 2'`, 'OTP Backspace returns to the previous digit');
-  await evaluate(`(() => { const input = document.querySelector('[aria-label="Verification digit 1"]'); const data = new DataTransfer(); data.setData('text', '98a7654'); input.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })); })()`);
-  await check(`[...document.querySelectorAll('input[aria-label^="Verification digit"]')].map(input => input.value).join('') === '98765'`, 'OTP paste filters and limits the code to five digits');
+  await evaluate(`(() => { const input = document.querySelector('[aria-label="Verification digit 1"]'); const data = new DataTransfer(); data.setData('text', '98a76543'); input.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })); })()`);
+  await check(`[...document.querySelectorAll('input[aria-label^="Verification digit"]')].map(input => input.value).join('') === '987654'`, 'OTP paste filters and limits the code to six digits');
   await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowLeft', code: 'ArrowLeft' });
   await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowLeft', code: 'ArrowLeft' });
-  await check(`document.activeElement.getAttribute('aria-label') === 'Verification digit 4'`, 'OTP left arrow moves to the previous digit');
+  await check(`document.activeElement.getAttribute('aria-label') === 'Verification digit 5'`, 'OTP left arrow moves to the previous digit');
   await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight' });
   await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight' });
-  await check(`document.activeElement.getAttribute('aria-label') === 'Verification digit 5'`, 'OTP right arrow moves to the next digit');
+  await check(`document.activeElement.getAttribute('aria-label') === 'Verification digit 6'`, 'OTP right arrow moves to the next digit');
   for (const path of ['/register', '/docregister']) {
     await navigate(path);
     await check(`!!document.querySelector('input[name="password"]')`, `${path}: password field available`);
@@ -973,14 +973,14 @@ try {
   await evaluate(`[...document.querySelectorAll('button')].find(button => button.textContent.includes('Continue to Reset Password')).click()`);
   await check(`location.pathname === '/resetpassword' && document.querySelector('input[name="email"]')?.value === 'synthetic@example.invalid'`, 'send-code flow keeps the email for password reset');
   await fillField('newPassword', 'Synthetic1!');
-  await evaluate(`(() => { const input = document.querySelector('[aria-label="Verification digit 1"]'); const data = new DataTransfer(); data.setData('text', '12345'); input.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })); })()`);
+  await evaluate(`(() => { const input = document.querySelector('[aria-label="Verification digit 1"]'); const data = new DataTransfer(); data.setData('text', '123456'); input.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })); })()`);
   before = accountRequests.length;
   await evaluate(`document.querySelector('button[type="submit"]').click()`);
   await check(`document.body.textContent.includes('Password Reset Successful!')`, 'reset-password mutation shows the existing success state');
   assert.equal(accountRequests.length, before + 1);
   assert.ok(accountRequests.at(-1).path.endsWith('/Account/ResetPassword'));
   assert.equal(accountRequests.at(-1).method, 'PATCH');
-  assert.deepEqual(accountRequests.at(-1).data, { email: 'synthetic@example.invalid', code: '12345', newPassword: 'Synthetic1!' });
+  assert.deepEqual(accountRequests.at(-1).data, { email: 'synthetic@example.invalid', code: '123456', newPassword: 'Synthetic1!' });
   await login('Patient', { 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': 'a1234567-1234-5678-abcd-123456789abc' });
   chatRestRequests = [];
   await spa('/patient/messages');

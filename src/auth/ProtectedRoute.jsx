@@ -13,7 +13,8 @@ export default function ProtectedRoute({ role, children }) {
   try {
     token = localStorage.getItem('authToken');
     if (token) {
-      tokenSession = validateToken(token);
+      // An expired token is allowed while a refresh token can renew it.
+      tokenSession = validateToken(token, localStorage.getItem('refreshToken') ? 0 : undefined);
     }
   } catch (error) {
     authReason = error.code || 'invalid_token';

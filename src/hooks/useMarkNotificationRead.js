@@ -6,7 +6,7 @@ export default function useMarkNotificationRead() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async notificationId => {
-      if (!['Patient', 'Doctor'].includes(authSession.getValidSession()?.role)) {
+      if (!['Patient', 'Doctor', 'Admin'].includes(authSession.getValidSession()?.role)) {
         throw new Error('Please sign in again.');
       }
       if (!Number.isSafeInteger(notificationId) || notificationId <= 0) {

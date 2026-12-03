@@ -15,4 +15,10 @@ export const doctorNavigation = [
   { label: 'Messages', icon: 'chat', path: '/doctor/messages' },
   { label: 'Profile', icon: 'person', path: '/doctor/profile' },
 ];
-export const adminNavigation = [{ label: 'Dashboard', icon: 'dashboard', path: '/admin' }];
+export const adminNavigation = [
+  { label: 'Dashboard', icon: 'dashboard', path: '/admin' },
+  { label: 'Doctor approvals', icon: 'verified_user', path: '/admin/doctors' },
+  { label: 'Users', icon: 'manage_accounts', path: '/admin/users' },
+  { label: 'Audit log', icon: 'receipt_long', path: '/admin/audit-logs' },
+  { label: 'Profile', icon: 'person', path: '/admin/profile' },
+];

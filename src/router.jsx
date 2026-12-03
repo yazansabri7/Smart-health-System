@@ -10,6 +10,14 @@ import PatientLayout from './layouts/PatientLayout';
 import DoctorLayout from './layouts/DoctorLayout';
 import AdminLayout from './layouts/AdminLayout';
 import DashboardPlaceholder from './pages/dashboard/DashboardPlaceholder';
+import PatientDashboard from './pages/dashboard/PatientDashboard';
+import DoctorDashboard from './pages/dashboard/DoctorDashboard';
+import AdminDashboard from './pages/dashboard/AdminDashboard';
+import AdminUsers from './pages/dashboard/AdminUsers';
+import AdminAddDoctor from './pages/dashboard/AdminAddDoctor';
+import AdminAuditLogs from './pages/dashboard/AdminAuditLogs';
+import AdminProfile from './pages/dashboard/AdminProfile';
+import DoctorApprovals from './pages/doctors/DoctorApprovals.jsx';
 import AccessDenied from './pages/dashboard/AccessDenied';
 import NotFound from './pages/NotFound';
 import ProtectedRoute from './auth/ProtectedRoute';
@@ -17,6 +25,7 @@ import HealthReadings from './pages/readings/HealthReadings';
 import ChatPage from './pages/chat/ChatPage.jsx';
 import Medications from './pages/medications/Medications.jsx';
 import AvailableDoctors from './pages/doctors/AvailableDoctors.jsx';
+import MyDoctors from './pages/doctors/MyDoctors.jsx';
 import MyPatients from './pages/patients/MyPatients.jsx';
 import PatientDetails from './pages/patients/PatientDetails.jsx';
 import DoctorProfile from './pages/doctors/DoctorProfile.jsx';
@@ -46,11 +55,11 @@ const router = createBrowserRouter([
           </ProtectedRoute>
         ),
         children: [
-          { index: true, element: <DashboardPlaceholder title="Dashboard" icon="dashboard" role="Patient" /> },
+          { index: true, element: <PatientDashboard /> },
           { path: 'readings', element: <HealthReadings /> },
           { path: 'medications', element: <Medications /> },
           { path: 'available-doctors', element: <AvailableDoctors /> },
-          { path: 'doctors', element: <DashboardPlaceholder title="My Doctors" icon="medical_services" role="Patient" /> },
+          { path: 'doctors', element: <MyDoctors /> },
           { path: 'messages', element: <ChatPage role="Patient" /> },
           { path: 'alerts', element: <DashboardPlaceholder title="Alerts" icon="notifications" role="Patient" /> },
           { path: 'predictions', element: <DashboardPlaceholder title="AI Predictions" icon="psychology" role="Patient" /> },
@@ -77,7 +86,7 @@ const router = createBrowserRouter([
           </ProtectedRoute>
         ),
         children: [
-          { index: true, element: <DashboardPlaceholder title="Dashboard" icon="dashboard" role="Doctor" /> },
+          { index: true, element: <DoctorDashboard /> },
           { path: 'patients', element: <MyPatients /> },
           { path: 'patients/:patientId', element: <PatientDetails /> },
           { path: 'messages', element: <ChatPage role="Doctor" /> },
@@ -104,7 +113,12 @@ const router = createBrowserRouter([
           </ProtectedRoute>
         ),
         children: [
-          { index: true, element: <DashboardPlaceholder title="Dashboard" icon="dashboard" role="Admin" /> },
+          { index: true, element: <AdminDashboard /> },
+          { path: 'doctors', element: <DoctorApprovals /> },
+          { path: 'doctors/new', element: <AdminAddDoctor /> },
+          { path: 'users', element: <AdminUsers /> },
+          { path: 'audit-logs', element: <AdminAuditLogs /> },
+          { path: 'profile', element: <AdminProfile /> },
         ],
       },
       {

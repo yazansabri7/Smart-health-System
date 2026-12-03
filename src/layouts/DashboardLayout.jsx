@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import {
+  Alert,
   Box,
   Drawer,
   GlobalStyles,
+  Snackbar,
   ThemeProvider,
   useMediaQuery,
 } from '@mui/material';
@@ -12,6 +14,9 @@ import Sidebar from '../components/layout/Sidebar';
 import useAuth from '../auth/useAuth.js';
 import { authSession } from '../auth/session.js';
 import { logoutUser } from '../api/account.js';
+import useChatConnection from '../hooks/useChatConnection.js';
+import { useNotificationConnection } from '../hooks/useNotifications.js';
+import { FEEDBACK_DURATION } from '../components/layout/TemporaryAlert.jsx';
 import { createDashboardTheme } from '../config/theme.js';
 
 export default function DashboardLayout({ role, navigation }) {
@@ -23,6 +28,11 @@ export default function DashboardLayout({ role, navigation }) {
     // The request reads the token on the next tick, so clear the session right after that.
     setTimeout(() => authSession.logout(), 0);
   }
+  // Keep the chat hub connected so the Messages badge updates on every page.
+  useChatConnection(role);
+  // A new notification from the hub is shown as a short alert with its title.
+  const [toast, setToast] = useState(null);
+  useNotificationConnection(notification => setToast(notification));
   const isDesktop = useMediaQuery('(min-width:768px)');
   const isWideScreen = useMediaQuery('(min-width:1200px)');
   const [expanded, setExpanded] = useState(null);
@@ -157,6 +167,9 @@ export default function DashboardLayout({ role, navigation }) {
             <Outlet />
           </Box>
         </Box>
+        <Snackbar key={toast?.id} open={toast !== null} autoHideDuration={FEEDBACK_DURATION} onClose={() => setToast(null)}>
+          <Alert severity="info" onClose={() => setToast(null)}>{toast?.title}</Alert>
+        </Snackbar>
       </Box>
     </ThemeProvider>
   );

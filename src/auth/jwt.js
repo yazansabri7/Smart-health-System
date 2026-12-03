@@ -30,6 +30,8 @@ export const AUTH_MESSAGES = Object.freeze({
   network: 'Unable to connect to the server.',
   failed: 'Login failed. Please try again.',
   signed_out: 'You have been signed out.',
+  blocked: 'Your account has been blocked.',
+  deleted: 'Your account is no longer available.',
   cancelled: 'The sign-in attempt was cancelled. Please sign in again.',
 });
 

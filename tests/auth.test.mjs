@@ -174,6 +174,67 @@ for (const status of [401,403]) test(`API ${status}: intercepted response and co
   store.logout();
 });
 
+function refreshHarness(onRefresh) {
+  const store = createSessionStore();
+  const firstToken = jwt({ role: 'Patient', jti: 'first' });
+  const newToken = jwt({ role: 'Patient', jti: 'second' });
+  store.establish(firstToken, store.beginLogin(), 'first-refresh-token');
+  const api = createApiClient('https://example.invalid/api', store);
+  const calls = { refresh: 0, readings: [] };
+  api.defaults.adapter = async config => {
+    if (config.url === '/Account/RefreshToken') {
+      calls.refresh++;
+      assert.equal(config.method, 'patch');
+      assert.equal(config.headers.has('Authorization'), false);
+      assert.deepEqual(JSON.parse(config.data), { token: firstToken, refreshToken: 'first-refresh-token' });
+      return onRefresh(config, newToken);
+    }
+    const sent = config.headers.get('Authorization');
+    calls.readings.push(sent);
+    if (sent === `Bearer ${newToken}`) return { status: 200, data: { success: true }, config };
+    throw new AxiosError('Synthetic expired token', 'ERR_BAD_REQUEST', config, null, { status: 401, data: {}, config });
+  };
+  return { store, api, calls, firstToken, newToken };
+}
+
+test('401 refreshes the token once, saves the new pair and retries the request', async () => {
+  const { store, api, calls, newToken } = refreshHarness(async (config, token) => (
+    { status: 200, data: { success: true, token, refreshToken: 'second-refresh-token' }, config }
+  ));
+  const version = store.getSnapshot().version;
+  const response = await api.get('/Readings');
+  assert.equal(response.status, 200);
+  assert.equal(calls.refresh, 1);
+  assert.equal(calls.readings.length, 2);
+  assert.equal(store.getSnapshot().session.token, newToken);
+  assert.equal(store.getSnapshot().session.refreshToken, 'second-refresh-token');
+  assert.equal(store.getSnapshot().version, version);
+  store.logout();
+});
+
+test('parallel 401 responses send only one refresh request and all retry', async () => {
+  const { store, api, calls } = refreshHarness(async (config, token) => {
+    await new Promise(resolve => setTimeout(resolve, 20));
+    return { status: 200, data: { success: true, token, refreshToken: 'second-refresh-token' }, config };
+  });
+  const responses = await Promise.all([api.get('/Readings'), api.get('/Medications/my'), api.get('/Patient/Chat')]);
+  assert.deepEqual(responses.map(response => response.status), [200, 200, 200]);
+  assert.equal(calls.refresh, 1);
+  assert.equal(calls.readings.length, 6);
+  store.logout();
+});
+
+test('a failed refresh clears the session and the request is not retried again', async () => {
+  const { store, api, calls } = refreshHarness(async config => {
+    throw new AxiosError('Synthetic refresh rejection', 'ERR_BAD_REQUEST', config, null, { status: 401, data: {}, config });
+  });
+  await assert.rejects(api.get('/Readings'));
+  assert.equal(calls.refresh, 1);
+  assert.equal(calls.readings.length, 1);
+  assert.equal(store.getSnapshot().session, null);
+  assert.equal(store.getSnapshot().reason, 'expired');
+});
+
 test('public login requests never receive a bearer token; credentials are not retried', async () => {
   const store=createSessionStore();
   store.establish(jwt({role:'Admin'}),store.beginLogin());

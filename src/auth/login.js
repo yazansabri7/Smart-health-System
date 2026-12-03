@@ -55,7 +55,11 @@ export async function signIn(credentials, client = api, store = authSession) {
       throw backendLoginError(response);
     }
     const token = tokenFromResponse(response);
-    const session = store.establish(token, version);
+    let refreshToken = null;
+    if (typeof response.refreshToken === 'string' && response.refreshToken) {
+      refreshToken = response.refreshToken;
+    }
+    const session = store.establish(token, version, refreshToken);
     return ROLE_HOME[session.role];
   } catch (error) {
     const safeError = loginError(error);

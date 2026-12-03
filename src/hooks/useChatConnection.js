@@ -28,6 +28,27 @@ export default function useChatConnection(role = 'Patient') {
         queryClient.invalidateQueries({ queryKey: chatKeys.messageScope(version, role) });
         queryClient.invalidateQueries({ queryKey: chatKeys.chats(version, role) });
       },
+      onUnreadCount: count => {
+        if (authSession.getSnapshot().version !== version) return;
+        queryClient.setQueryData(chatKeys.unread(version, role), count);
+      },
+      onChatUpdated: update => {
+        if (authSession.getSnapshot().version !== version) return;
+        // The chats list is now the newest source for the total, so drop the hub total.
+        queryClient.setQueryData(chatKeys.unread(version, role), null);
+        const chats = queryClient.getQueryData(chatKeys.chats(version, role));
+        if (!chats) return;
+        const chat = chats.find(item => item.id === update.chatId);
+        if (!chat) {
+          // A chat that is not in the list yet needs the list from the server.
+          queryClient.invalidateQueries({ queryKey: chatKeys.chats(version, role) });
+          return;
+        }
+        // Update that chat and move it to the top without refetching.
+        const updated = { ...chat, lastMessage: update.lastMessage, lastMessageSenderId: update.lastMessageSenderId,
+          lastMessageAt: update.lastMessageAt, lastActivityAt: update.lastMessageAt, unreadMessagesCount: update.unreadMessagesCount };
+        queryClient.setQueryData(chatKeys.chats(version, role), [updated, ...chats.filter(item => item.id !== update.chatId)]);
+      },
       onMessagesRead: receipt => {
         if (!currentUserId || authSession.getSnapshot().version !== version) return;
         applyMessagesRead(queryClient, version, role, currentUserId, receipt);

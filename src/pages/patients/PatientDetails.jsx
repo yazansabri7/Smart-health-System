@@ -1,7 +1,12 @@
-import { Alert, Avatar, Box, Button, CircularProgress, Paper, Stack, Typography } from '@mui/material';
-import { Link, useParams } from 'react-router-dom';
+import { useState } from 'react';
+import { Alert, Avatar, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Paper, Stack, Typography } from '@mui/material';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import MaterialIcon from '../../components/layout/MaterialIcon';
 import usePatientDetails from '../../hooks/usePatientDetails.js';
+import usePatientReadings from '../../hooks/usePatientReadings.js';
+import usePatientMedications from '../../hooks/usePatientMedications.js';
+import ReadingHistory from '../readings/ReadingHistory.jsx';
+import useRemovePatient from '../../hooks/useRemovePatient.js';
 
 export default function PatientDetails() {
   const { patientId: routeId } = useParams();
@@ -14,6 +19,35 @@ export default function PatientDetails() {
   const birthday = birthDate && !Number.isNaN(birthDate.getTime())
     ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(birthDate) : null;
   const status = error?.response?.status;
+  const readings = usePatientReadings(patientId);
+  const medications = usePatientMedications(patientId);
+
+  // A 400 "not assigned" answer means the patient was unlinked, so show the backend message.
+  function loadErrorText(queryError, fallback) {
+    const message = queryError?.response?.data?.message;
+    if (queryError?.response?.status === 400 && typeof message === 'string' && message.toLowerCase().includes('not assigned')) {
+      return message;
+    }
+    return fallback;
+  }
+  const request = useRemovePatient();
+  const navigate = useNavigate();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const backendMessage = request.error?.response?.data?.message || request.error?.message;
+
+  async function handleRemovePatient() {
+    try {
+      const result = await request.mutateAsync(patientId);
+      navigate('/doctor/patients', { state: { message: result?.message || 'Patient removed successfully.' } });
+    } catch {
+      // The mutation error is displayed in the dialog; allow the doctor to retry.
+    }
+  }
+
+  function closeDialog() {
+    if (request.isPending) return;
+    setConfirmOpen(false);
+  }
 
   return (
     <Box>
@@ -30,7 +64,11 @@ export default function PatientDetails() {
           <Paper variant="outlined" sx={{ p: 3, borderRadius: 3 }}>
             <Stack direction="row" spacing={2} alignItems="center">
               <Avatar src={patient.profilePicture || undefined} alt={name || 'Patient'} sx={{ width: 64, height: 64, bgcolor: 'action.selected', color: 'primary.main' }}>{initials || '?'}</Avatar>
-              {name && <Typography component="h3" variant="h5" sx={{ overflowWrap: 'anywhere', minWidth: 0 }}>{name}</Typography>}
+              {name && <Typography component="h3" variant="h5" sx={{ overflowWrap: 'anywhere', minWidth: 0, flex: 1 }}>{name}</Typography>}
+              <Button variant="outlined" color="error" startIcon={<MaterialIcon name="person_remove" />}
+                onClick={() => { request.reset(); setConfirmOpen(true); }} sx={{ borderRadius: 3, ml: 'auto' }}>
+                Remove patient
+              </Button>
             </Stack>
           </Paper>
           <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 2, '&:empty': { display: 'none' } }}>
@@ -60,8 +98,55 @@ export default function PatientDetails() {
               </Paper>
             ))}
           </Box>
+          <ReadingHistory query={readings} readOnly title="Readings" emptyText="No readings yet."
+            errorText={loadErrorText(readings.error, 'Unable to load the readings. Please try again.')} />
+          <Paper component="section" aria-labelledby="patient-medications-title" variant="outlined" sx={{ p: { xs: 3, md: 4 }, borderRadius: 3, maxWidth: 760 }}>
+            <Typography id="patient-medications-title" component="h3" variant="h6" sx={{ mb: 3 }}>Medications</Typography>
+            {medications.isPending ? (
+              <CircularProgress size={24} aria-label="Loading medications" />
+            ) : medications.isError ? (
+              <Alert severity="error" action={
+                <Button color="inherit" disabled={medications.isFetching} onClick={() => medications.refetch()}>Try again</Button>
+              }>
+                {loadErrorText(medications.error, 'Unable to load the medications. Please try again.')}
+              </Alert>
+            ) : medications.data.length === 0 ? (
+              <Typography color="text.secondary">No medications yet.</Typography>
+            ) : (
+              <Stack spacing={3}>
+                {medications.data.map(medication => (
+                  <Box key={medication.id} sx={{ overflowWrap: 'anywhere' }}>
+                    <Typography component="h4" variant="subtitle1" sx={{ fontWeight: 600 }}>{medication.name}</Typography>
+                    <Typography color="text.secondary">Dosage: {medication.dosage}</Typography>
+                    <Typography color="text.secondary">Frequency: {medication.frequency}</Typography>
+                  </Box>
+                ))}
+              </Stack>
+            )}
+          </Paper>
         </Stack>
       )}
+      <Dialog open={confirmOpen} onClose={closeDialog} fullWidth maxWidth="sm"
+        aria-labelledby="remove-patient-title" slotProps={{ paper: { sx: { borderRadius: 4 } } }}>
+        <DialogTitle id="remove-patient-title">Remove patient</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ pt: 1 }}>
+            {request.isError && <Alert severity="error">
+              {typeof backendMessage === 'string' && backendMessage.trim() ? backendMessage : 'Failed to remove the patient. Please try again.'}
+            </Alert>}
+            <DialogContentText>
+              Are you sure you want to remove {name || 'this patient'} from your patients?
+            </DialogContentText>
+          </Stack>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 3, gap: 1 }}>
+          <Button disabled={request.isPending} onClick={closeDialog} sx={{ borderRadius: 3 }}>Cancel</Button>
+          <Button variant="contained" color="error" disabled={request.isPending} onClick={handleRemovePatient}
+            startIcon={request.isPending ? <CircularProgress size={18} color="inherit" /> : undefined} sx={{ borderRadius: 3 }}>
+            {request.isPending ? 'Removing...' : 'Remove patient'}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }

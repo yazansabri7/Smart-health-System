@@ -14,7 +14,7 @@ function AvailableDoctorsContent() {
   const connections = useChats('Patient');
   // Current contract: every active connection has a chat, even without messages.
   // Revisit this source if disconnection or historical chats are introduced.
-  const connectedDoctorIds = new Set((connections.data || []).map(chat => chat.doctorId));
+  const connectedDoctorIds = new Set((connections.data || []).filter(chat => chat.isActive !== false).map(chat => chat.doctorId));
   const connectionStateReady = connections.isSuccess && !connections.isFetching;
   const adding = useRef(false);
   const backendMessage = request.error?.response?.data?.message || request.error?.message;
