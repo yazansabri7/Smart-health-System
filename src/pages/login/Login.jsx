@@ -477,6 +477,7 @@ export default function Login() {
                 helperText={errors.email?.message}
                 sx={fieldSx}
                 slotProps={{
+                      htmlInput: { 'aria-label': 'Email address' },
                   input: {
                     startAdornment: (
                       <InputAdornment position="start">
@@ -548,6 +549,7 @@ export default function Login() {
                 helperText={errors.password?.message}
                 sx={fieldSx}
                 slotProps={{
+                      htmlInput: { 'aria-label': 'Password' },
                   input: {
                     startAdornment: (
                       <InputAdornment position="start">

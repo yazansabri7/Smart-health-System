@@ -42,8 +42,8 @@ export function backendLoginError(data) {
   if (message.startsWith('your account has been blocked')) {
     return new AuthError('blocked', backendMessage);
   }
-  // Any other message from the backend is shown as it is.
-  return new AuthError('failed', backendMessage);
+  // Unknown failures can contain stack traces, database details or credentials.
+  return new AuthError('failed');
 }
 
 export async function signIn(credentials, client = api, store = authSession) {

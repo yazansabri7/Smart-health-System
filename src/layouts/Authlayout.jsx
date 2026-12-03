@@ -1,4 +1,6 @@
 import { Outlet, useNavigate } from 'react-router-dom'
+import { Suspense } from 'react';
+import PageLoader from '../components/layout/PageLoader.jsx';
 import { Box, Button, Typography } from '@mui/material';
 import CareIllustration from '../components/layout/CareIllustration.jsx';
 
@@ -29,7 +31,7 @@ export default function Authlayout() {
         '& .MuiOutlinedInput-root': { borderRadius: '10px' },
       }}>
         <Button onClick={() => navigate(-1)} aria-label="Go back" sx={{ ml: 3, mt: 2 }}>← Back</Button>
-        <Outlet />
+        <Suspense fallback={<PageLoader />}><Outlet /></Suspense>
       </Box>
     </Box>
   )

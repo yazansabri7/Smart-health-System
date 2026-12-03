@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api/client.js';
 import { authSession } from '../auth/session.js';
 import { chatKeys } from '../api/chat.js';
+import { resetPatientMedicalQueries } from '../services/patientAccess.js';
 
 export default function useRemovePatient() {
   const queryClient = useQueryClient();
@@ -21,9 +22,10 @@ export default function useRemovePatient() {
     },
     retry: false,
     onMutate: () => ({ version: authSession.getSnapshot().version }),
-    onSuccess: (_data, _variables, context) => {
+    onSuccess: (_data, patientId, context) => {
       if (authSession.getSnapshot().version === context.version) {
         return Promise.all([
+          resetPatientMedicalQueries(queryClient, context.version, patientId),
           queryClient.invalidateQueries({ queryKey: ['myPatients', context.version] }),
           queryClient.invalidateQueries({ queryKey: ['doctorProfile', context.version] }),
           queryClient.invalidateQueries({ queryKey: chatKeys.chats(context.version, 'Doctor') }),

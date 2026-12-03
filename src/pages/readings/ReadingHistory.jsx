@@ -4,11 +4,12 @@ import { Alert, Box, Button, CircularProgress, Divider, Paper, Snackbar, Stack, 
 import EditReadingDialog from './EditReadingDialog.jsx';
 import DeleteReadingDialog from './DeleteReadingDialog.jsx';
 import MaterialIcon from '../../components/layout/MaterialIcon.jsx';
+import { parseBackendTimestamp } from '../../services/backendTimestamps.js';
 
 const dateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
 function formatDate(timestamp) {
-  const date = timestamp ? new Date(timestamp) : null;
+  const date = parseBackendTimestamp(timestamp);
   return date && !Number.isNaN(date.getTime()) ? dateFormatter.format(date) : 'Date unavailable';
 }
 
@@ -93,7 +94,7 @@ export default function ReadingHistory({ query, readOnly = false, title = 'Readi
             </Stack>
           )}
           {query.hasNextPage && (
-            <Button onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}
+            <Button onClick={() => query.fetchNextPage({ cancelRefetch: false })} disabled={query.isFetching}
               startIcon={query.isFetchingNextPage ? <CircularProgress size={18} color="inherit" /> : undefined}
               sx={{ mt: 3, borderRadius: 3 }}>
               {query.isFetchingNextPage ? 'Loading...' : 'Load more'}

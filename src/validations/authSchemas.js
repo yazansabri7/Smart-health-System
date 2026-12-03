@@ -207,6 +207,8 @@ export const resubmitCertificateSchema = yup.object({
 });
 
 export const docregisterSchema = yup.object({
+  city: yup.string().trim().required("City is required."),
+  phoneNumber: yup.string().trim().required("Phone number is required."),
   fullName: yup
     .string()
     .required("Full Name is Required")

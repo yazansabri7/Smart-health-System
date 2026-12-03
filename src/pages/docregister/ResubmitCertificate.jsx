@@ -16,7 +16,7 @@ import {
   Typography,
 } from "@mui/material";
 
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { Link, useNavigate } from "react-router-dom";
 import { resubmitDoctorCertificate } from "../../api/account.js";
@@ -94,8 +94,8 @@ export default function ResubmitCertificate() {
 
   const {
     register,
+    control,
     handleSubmit,
-    watch,
     setValue,
     formState: { errors, isSubmitting },
   } = useForm({
@@ -108,7 +108,7 @@ export default function ResubmitCertificate() {
     },
   });
 
-  const certificate = watch("certificate");
+  const certificate = useWatch({ control, name: "certificate" });
 
   function handleCertificateChange(event) {
     const selected = event.target.files?.[0];
@@ -380,6 +380,7 @@ export default function ResubmitCertificate() {
                   helperText={errors.email?.message}
                   sx={fieldSx}
                   slotProps={{
+                      htmlInput: { 'aria-label': 'Email address' },
                     input: {
                       startAdornment: (
                         <InputAdornment position="start">
@@ -415,6 +416,7 @@ export default function ResubmitCertificate() {
                   helperText={errors.password?.message}
                   sx={fieldSx}
                   slotProps={{
+                      htmlInput: { 'aria-label': 'Password' },
                     input: {
                       startAdornment: (
                         <InputAdornment position="start">

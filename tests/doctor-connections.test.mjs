@@ -64,7 +64,7 @@ for (const role of ['Patient', 'Doctor']) {
     });
     const historyKey = chatKeys.messages(version, 91, role);
     client.setQueryData(historyKey, [{ id: 42, content: 'Preserved synthetic history' }]);
-    client.setQueryData(['notifications', version], { items: [], hasMore: true });
+    client.setQueryData(['notifications', version], { pages: [{ items: [], hasMore: true, nextCursor: { createdAt: '2026-12-03T10:00:00.1234567Z', id: 1 } }], pageParams: [null] });
     client.setQueryData(['unreadCount', version], 2);
     client.setQueryData(chatKeys.chats(version + 1, role), before);
     try {
@@ -74,8 +74,10 @@ for (const role of ['Patient', 'Doctor']) {
       assert.deepEqual(client.getQueryData(keys[0]), after);
       assert.equal(client.getQueryState(chatKeys.chats(version + 1, role)).isInvalidated, false);
       assert.deepEqual(client.getQueryData(historyKey), [{ id: 42, content: 'Preserved synthetic history' }]);
-      assert.deepEqual(client.getQueryData(['notifications', version]), { items: [notice], hasMore: true });
-      assert.equal(client.getQueryData(['unreadCount', version]), 3);
+      assert.deepEqual(client.getQueryData(['notifications', version]).pages[0].items, [notice]);
+      assert.equal(client.getQueryData(['notifications', version]).pages[0].hasMore, true);
+      assert.equal(client.getQueryData(['unreadCount', version]), 2);
+      assert.equal(client.getQueryState(['unreadCount', version]).isInvalidated, true);
     } finally {
       subscriptions.forEach(unsubscribe => unsubscribe()); client.clear();
     }
@@ -114,13 +116,18 @@ test('doctor removal invalidates current patient list, conversations, and capaci
   renderToString(React.createElement(QueryClientProvider, { client }, React.createElement(Probe)));
   try {
     keys.forEach(key => client.setQueryData(key, []));
+    const medicalKeys = ['patientDetails', 'patientReadings', 'patientMedications'].map(name => [name, version, 28]);
+    medicalKeys.forEach(key => client.setQueryData(key, ['synthetic private data']));
     api.delete = async url => { assert.equal(url, '/Doctor/Doctor/MyPatients/28'); return { data: { success: true } }; };
     await mutation.mutateAsync(28);
     keys.forEach(key => assert.equal(client.getQueryState(key).isInvalidated, true));
+    medicalKeys.forEach(key => assert.equal(client.getQueryData(key), undefined));
     keys.forEach(key => client.setQueryData(key, []));
+    medicalKeys.forEach(key => client.setQueryData(key, ['still assigned after failed removal']));
     api.delete = async () => { throw new Error('Synthetic failure'); };
     await assert.rejects(mutation.mutateAsync(28));
     keys.forEach(key => assert.equal(client.getQueryState(key).isInvalidated, false));
+    medicalKeys.forEach(key => assert.deepEqual(client.getQueryData(key), ['still assigned after failed removal']));
   } finally {
     api.delete = originalDelete; client.clear(); authSession.logout();
   }

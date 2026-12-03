@@ -52,7 +52,7 @@ const appPort = await freePort();
 const debugPort = await freePort();
 const origin = `http://127.0.0.1:${appPort}`;
 const profile = mkdtempSync(join(tmpdir(), 'smartdhp-auth-test-'));
-const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', String(appPort), '--strictPort'], { windowsHide: true, stdio: 'ignore' });
+const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', ...(process.argv.includes('--production-only') ? ['preview'] : []), '--host', '127.0.0.1', '--port', String(appPort), '--strictPort'], { windowsHide: true, stdio: 'ignore' });
 const browser = spawn(browserPath, ['--headless=new', '--disable-gpu', '--no-first-run', `--remote-debugging-port=${debugPort}`, `--user-data-dir=${profile}`, 'about:blank'], { windowsHide: true, stdio: 'ignore' });
 let page;
 let controller;
@@ -86,19 +86,33 @@ let doctorsStatus = 200;
 let doctorLinkStatus = 204;
 let doctorsRequests = 0;
 const doctorLinks = [];
-let notificationItems = [
+const initialNotificationItems = [
   { id: 6101, type: 77, title: 'Synthetic notice one', message: 'Synthetic general notification', isRead: false, createdAt: '2026-11-23T17:58:13' },
   { id: 6202, type: 78, title: 'Synthetic notice two', message: 'Synthetic second notification', isRead: false, createdAt: '2026-11-23T18:00:00' },
 ];
+let notificationItems = initialNotificationItems.map(item => ({ ...item }));
 let notificationGetStatus = 200;
 let notificationPatchStatus = 204;
 let notificationGets = 0;
 let notificationCountGets = 0;
+const notificationPages = [];
+let olderNotificationStatus = 200;
 const notificationPatches = [];
 let deleteMessage = 'Synthetic deletion denied';
 let readingStatus = 200;
 let historyStatus = 200;
 let historyRequests = 0;
+const dashboardRequests = [];
+const cancelledNetworkRequests = new Set();
+const chatNetworkRequests = new Map();
+const productionRequests = [];
+let failMedicationChunk = false;
+let dashboardFailPage = null;
+const readingPageRequests = [];
+let readingFailPage = null;
+const paginatedReadings = Array.from({ length: 40 }, (_, index) => ({ id: 4000 - index, patientId: 28,
+  timestamp: new Date(Date.now() - (index + 1) * 1000).toISOString(), bloodPressure: index % 2 ? null : { systolic: 120, diastolic: 80 },
+  glucoseReading: index % 2 ? { glucoseLevel: 100 } : null }));
 let historyReadings = [
   { id: 91001, patientId: 92001, timestamp: '2026-10-30T22:23:09.9182648', bloodPressure: { systolic: 120, diastolic: 80 }, glucoseReading: null },
   { id: 91002, patientId: 92001, timestamp: '2026-10-30T21:00:00', bloodPressure: null, glucoseReading: { glucoseLevel: 0 } },
@@ -147,7 +161,7 @@ try {
   }
   async function navigate(path) {
     await send('Page.navigate', { url: `${origin}${path}` });
-    await check(`!!document.querySelector('#root')?.children.length`, `render ${path}`);
+    await check(`!!document.querySelector('#root')?.children.length && ![...document.querySelectorAll('[role="status"]')].some(element => element.textContent.trim() === 'Loading page...')`, `render ${path}`);
   }
   async function spa(path) {
     await evaluate(`history.pushState({}, '', ${JSON.stringify(path)}); window.dispatchEvent(new PopStateEvent('popstate'));`);
@@ -177,10 +191,14 @@ try {
     await send('Input.insertText', { text: String(value) });
   }
   async function testNotificationBell(role) {
+    // The Doctor dashboard also consumes notifications. Start request-count
+    // assertions after its initial shared query has settled.
+    await until(() => evaluate(`import('/src/api/queryClient.js').then(({queryClient}) => queryClient.isFetching({queryKey:['notifications']}) === 0)`), 'initial notification query settles');
     const dropdown = `document.querySelector('#notification-menu')`;
     const first = notificationItems[0];
     const beforeOpen = notificationPatches.length;
     const beforeGet = notificationGets;
+    const hasCachedNotifications = await evaluate(`import('/src/api/queryClient.js').then(({queryClient}) => queryClient.getQueriesData({queryKey:['notifications']}).some(([,data]) => !!data))`);
     await check(`document.querySelector('[aria-label="Notifications"] .MuiBadge-badge')?.textContent === '2'`, `${role}: bell displays unread count`);
     await check(`(() => {
       const bell = document.querySelector('[aria-label="Notifications"]');
@@ -194,12 +212,16 @@ try {
     })()`, `${role}: red badge is visible at top-right without clipping`);
     const countBeforeOpen = notificationCountGets;
     await evaluate(`document.querySelector('[aria-label="Notifications"]').click()`);
-    await check(`!!document.querySelector('[aria-label="Loading notifications"]')`, `${role}: notification list loading indicator`);
+    if (hasCachedNotifications) {
+      await check(`${dropdown}?.textContent.includes('${first.title}')`, `${role}: cached notifications remain visible while refreshing`);
+    } else {
+      await check(`!!document.querySelector('[aria-label="Loading notifications"]')`, `${role}: notification list loading indicator`);
+    }
     await check(`${dropdown}?.textContent.includes('${first.title}') && ${dropdown}.textContent.includes('Synthetic general notification')`, `${role}: notification dropdown loads confirmed nested items`);
     assert.equal(notificationGets, beforeGet + 1);
     assert.equal(notificationCountGets, countBeforeOpen + 1, 'opening dropdown refreshes unread count');
     assert.equal(notificationPatches.length, beforeOpen, 'opening dropdown does not mark notifications read');
-    const firstButton = `document.querySelector('[aria-label="Unread: ${first.title}"]')`;
+    const firstButton = `${dropdown}.querySelector('[aria-label="Unread: ${first.title}"]')`;
     notificationPatchStatus = 500;
     const countBeforeFailure = notificationCountGets;
     await evaluate(`${firstButton}.click()`);
@@ -208,11 +230,11 @@ try {
     notificationPatchStatus = 204;
     const countBeforeSuccess = notificationCountGets;
     await evaluate(`{ const button = ${firstButton}; button.click(); button.click(); }`);
-    await check(`!!document.querySelector('[aria-label="${first.title}"]') && document.querySelector('[aria-label="Notifications"] .MuiBadge-badge')?.textContent === '1'`, `${role}: read refreshes list and unread count`);
+    await check(`!!${dropdown}.querySelector('[aria-label="${first.title}"]') && document.querySelector('[aria-label="Notifications"] .MuiBadge-badge')?.textContent === '1'`, `${role}: read refreshes list and unread count`);
     assert.equal(notificationCountGets, countBeforeSuccess + 1);
     assert.deepEqual(notificationPatches.slice(beforeOpen), [`/api/Notifications/${first.id}/read`, `/api/Notifications/${first.id}/read`]);
     const afterRead = notificationPatches.length;
-    await evaluate(`document.querySelector('[aria-label="${first.title}"]').click()`);
+    await evaluate(`${dropdown}.querySelector('[aria-label="${first.title}"]').click()`);
     await delay(100);
     assert.equal(notificationPatches.length, afterRead, 'already-read item sends no PATCH');
     await evaluate(`[...${dropdown}.querySelectorAll('button')].find(button => button.textContent.includes('Mark all as read')).click()`);
@@ -264,9 +286,37 @@ try {
     }
   }
   page.on('Runtime.exceptionThrown', () => failures.push('Uncaught browser exception'));
-  page.on('Fetch.requestPaused', async ({ requestId, request }) => {
+  let documentVersion = 0;
+  page.on('Page.frameNavigated', frame => {
+    if (!frame.frame.parentId) documentVersion++;
+  });
+  page.on('Network.loadingFailed', event => {
+    if (event.canceled) {
+      cancelledNetworkRequests.add(event.requestId);
+      const entry = chatNetworkRequests.get(event.requestId);
+      if (entry) {
+        const index = entry.requests.indexOf(entry.path);
+        if (index >= 0) entry.requests.splice(index, 1);
+      }
+    }
+    chatNetworkRequests.delete(event.requestId);
+  });
+  page.on('Network.loadingFinished', event => {
+    chatNetworkRequests.delete(event.requestId);
+  });
+  await send('Network.enable');
+  if (process.argv.includes('--production-only')) await send('Network.setBlockedURLs', { urls: ['*://*/hubs/*'] });
+  page.on('Fetch.requestPaused', async ({ requestId, request, networkId }) => {
+    const requestDocument = documentVersion;
     try {
       const url = new URL(request.url);
+      if (process.argv.includes('--production-only')) {
+        productionRequests.push({ path: url.pathname, method: request.method });
+        if (failMedicationChunk && /\/assets\/Medications-[^/]+\.js$/.test(url.pathname)) {
+          await send('Fetch.failRequest', { requestId, errorReason: 'ConnectionFailed' });
+          return;
+        }
+      }
       if (url.origin === origin && url.pathname.endsWith('/@microsoft_signalr.js')) {
         await send('Fetch.fulfillRequest', { requestId, responseCode: 200,
           responseHeaders: [{ name: 'Content-Type', value: 'application/javascript' }],
@@ -281,10 +331,21 @@ try {
         {name:'Content-Type',value:'application/json'},
       ];
       if (request.method === 'OPTIONS') { await send('Fetch.fulfillRequest',{requestId,responseCode:204,responseHeaders:headers}); return; }
+      if ((process.argv.includes('--polish-only') || process.argv.includes('--production-only')) && request.method === 'GET') {
+        const { polishResponse } = await import('./polish-browser-tests.mjs');
+        const body = polishResponse(url.pathname);
+        if (body) {
+          await send('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: headers, body: Buffer.from(JSON.stringify(body)).toString('base64') });
+          return;
+        }
+      }
       if (/^\/api\/(Patient|Doctor)\/Chat(?:\/\d+\/Messages)?$/.test(url.pathname)) {
         assert.equal(request.method, 'GET', 'chat REST APIs are read-only');
         assert.ok(request.headers.Authorization);
-        chatRestRequests.push(url.pathname);
+        if (!cancelledNetworkRequests.has(networkId)) {
+          chatRestRequests.push(url.pathname);
+          chatNetworkRequests.set(networkId, { requests: chatRestRequests, path: url.pathname });
+        }
         const isDoctor = url.pathname.startsWith('/api/Doctor/');
         const conversations = isDoctor
           ? [{ id: 301, doctorId: 37, patientId: 42, isActive: true, fullName: 'Synthetic Patient Name', createdAt: '2026-11-14T10:00:00' }, { id: 808, doctorId: 37, patientId: 91, isActive: true, fullName: '   ', createdAt: '2026-11-14T11:00:00' }]
@@ -328,7 +389,22 @@ try {
         } else {
           notificationGets++;
           status = notificationGetStatus;
-          body = { success: status === 200, data: { items: notificationItems, hasMore: false, nextCursor: null } };
+          if (process.argv.includes('--notification-pagination-only')) {
+            assert.equal(url.searchParams.get('pageSize'), '20');
+            const cursorCreatedAt = url.searchParams.get('cursorCreatedAt');
+            const cursorId = url.searchParams.get('cursorId');
+            assert.equal(cursorCreatedAt === null, cursorId === null, 'both cursor parameters travel together');
+            notificationPages.push({ raw: url.search, cursorCreatedAt, cursorId });
+            if (cursorId) status = olderNotificationStatus;
+            const ordered = [...notificationItems].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id);
+            const eligible = ordered.filter(item => !cursorId || item.createdAt < cursorCreatedAt || (item.createdAt === cursorCreatedAt && item.id < Number(cursorId)));
+            const items = eligible.slice(0, 20);
+            const hasMore = eligible.length > 20;
+            const last = items.at(-1);
+            body = { success: status === 200, data: { items, hasMore, nextCursor: hasMore ? { createdAt: last.createdAt, id: last.id } : null } };
+          } else {
+            body = { success: status === 200, data: { items: notificationItems, hasMore: false, nextCursor: null } };
+          }
           await delay(200);
         }
         await send('Fetch.fulfillRequest', { requestId, responseCode: status, responseHeaders: headers,
@@ -355,7 +431,17 @@ try {
           ...(doctorLinkStatus === 204 ? {} : { body: Buffer.from(JSON.stringify({ message: 'Synthetic doctor link denied' })).toString('base64') }) });
         return;
       }
-      if (process.argv.includes('--medications-only') && /\/api\/(?:Doctor\/Doctor\/PatientDetails\/28|Medications\/patient\/28|Readings\/patient\/28)$/.test(url.pathname)) {
+      if ((process.argv.includes('--medications-only') || process.argv.includes('--readings-pagination-only')) && /\/api\/(?:Doctor\/Doctor\/PatientDetails\/28|Medications\/patient\/28|Readings\/patient\/28)$/.test(url.pathname)) {
+        if (process.argv.includes('--readings-pagination-only') && url.pathname.includes('/Readings/')) {
+          const page = Number(url.searchParams.get('page'));
+          const pageSize = Number(url.searchParams.get('pageSize'));
+          readingPageRequests.push({ path: url.pathname, page, pageSize });
+          const status = page === readingFailPage ? 500 : 200;
+          await delay(150);
+          await send('Fetch.fulfillRequest', { requestId, responseCode: status, responseHeaders: headers,
+            body: Buffer.from(JSON.stringify({ success: status === 200, data: paginatedReadings.slice((page - 1) * pageSize, page * pageSize) })).toString('base64') });
+          return;
+        }
         const data = url.pathname.includes('/PatientDetails/') ? { fullName: 'Synthetic Patient' }
           : url.pathname.includes('/Medications/') ? medications : [];
         await send('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: headers,
@@ -391,15 +477,36 @@ try {
           ...(body ? { body: Buffer.from(JSON.stringify(body)).toString('base64') } : {}) });
         return;
       }
-      if (url.pathname.endsWith('/Readings/my')) {
+      if (request.method === 'GET' && url.pathname.endsWith('/Readings/my')) {
         historyRequests++;
         assert.equal(request.method, 'GET');
         assert.equal(url.pathname, '/api/Readings/my');
-        assert.equal(url.search, '?page=1&pageSize=20');
+        const page = Number(url.searchParams.get('page'));
+        assert.ok(Number.isInteger(page) && page >= 1);
+        assert.ok(['20', '200'].includes(url.searchParams.get('pageSize')), 'history and dashboard use supported requested page sizes');
         assert.ok(request.headers.Authorization);
-        const body = JSON.stringify({ success: historyStatus === 200, data: historyReadings, errors: [], message: 'Synthetic backend metadata' });
+        let data = historyReadings;
+        let status = historyStatus;
+        if (process.argv.includes('--readings-pagination-only')) {
+          const pageSize = Number(url.searchParams.get('pageSize'));
+          readingPageRequests.push({ path: url.pathname, page, pageSize });
+          data = paginatedReadings.slice((page - 1) * pageSize, page * pageSize);
+          if (page === readingFailPage) status = 500;
+        }
+        if (process.argv.includes('--dashboard-only')) {
+          dashboardRequests.push({ page, networkId });
+          const now = Date.now();
+          const records = Array.from({ length: 260 }, (_, index) => ({ id: 5000 - index, patientId: 28,
+            timestamp: new Date(now - (index + 1) * 1000).toISOString(), bloodPressure: index % 2 ? null : { systolic: 120, diastolic: 80 },
+            glucoseReading: index % 2 ? { glucoseLevel: 100 } : null }));
+          records.push({ id: 1, timestamp: new Date(now - 31 * 86400000).toISOString(), bloodPressure: null, glucoseReading: null });
+          const size = Number(url.searchParams.get('pageSize'));
+          data = records.slice((page - 1) * size, page * size);
+          if (page === dashboardFailPage) status = 500;
+        }
+        const body = JSON.stringify({ success: status === 200, data, errors: [], message: 'Synthetic backend metadata' });
         await delay(300);
-        await send('Fetch.fulfillRequest', { requestId, responseCode: historyStatus, responseHeaders: headers, body: Buffer.from(body).toString('base64') });
+        await send('Fetch.fulfillRequest', { requestId, responseCode: status, responseHeaders: headers, body: Buffer.from(body).toString('base64') });
         return;
       }
       if (request.method === 'DELETE' && /\/Readings\/my\/\d+$/.test(url.pathname)) {
@@ -431,7 +538,7 @@ try {
           body: Buffer.from(JSON.stringify({ success: updateStatus === 200 })).toString('base64') });
         return;
       }
-      if (url.pathname.endsWith('/Readings')) {
+      if (request.method === 'POST' && url.pathname.endsWith('/Readings/my')) {
         const data = JSON.parse(request.postData);
         readingRequests.push({ method: request.method, data, authenticated: !!request.headers.Authorization });
         await delay(250);
@@ -467,18 +574,56 @@ try {
     } catch (error) {
       // React Query aborts reads when their page unmounts. Chrome may discard
       // the paused request before the delayed synthetic response is fulfilled.
-      if ((new URL(request.url).pathname.endsWith('/Readings/my') || /\/(Patient|Doctor)\/Chat(?:\/\d+\/Messages)?$/.test(new URL(request.url).pathname)) && /Invalid InterceptionId/.test(error.message)) return;
-      failures.push('Request interception failed');
+      // Full-document navigation can discard a paused request before Chrome
+      // delivers loadingFailed. Both cases are observable transport cleanup.
+      if (/Invalid InterceptionId/.test(error.message) &&
+          (cancelledNetworkRequests.has(networkId) || requestDocument !== documentVersion)) return;
+      failures.push(`Request interception failed (${new URL(request.url).pathname}; invalidId=${/Invalid InterceptionId/.test(error.message)})`);
     }
   });
   await send('Page.enable');
   await send('Runtime.enable');
   await send('Fetch.enable', {patterns:[{urlPattern:'*',requestStage:'Request'}]});
   await send('Emulation.setDeviceMetricsOverride', {width:1440,height:900,deviceScaleFactor:1,mobile:false});
-  if (process.argv.includes('--medications-only')) {
+  if (process.argv.includes('--production-only')) {
+    const { runProductionBrowserTests } = await import('./production-browser-tests.mjs');
+    await runProductionBrowserTests({ evaluate, navigate, login, check, send,
+      getRequests: () => productionRequests, setChunkFailure: value => { failMedicationChunk = value; } });
+    assert.deepEqual(failures, [], 'no unexpected production browser or interception failures');
+  } else if (process.argv.includes('--polish-only')) {
+    const { runPolishBrowserTests } = await import('./polish-browser-tests.mjs');
+    await runPolishBrowserTests({ evaluate, navigate, login, check, send });
+    assert.deepEqual(failures, [], 'no unexpected polish browser or interception failures');
+  } else if (process.argv.includes('--medications-only')) {
     const { runMedicationBrowserTests } = await import('./medication-browser-tests.mjs');
     await runMedicationBrowserTests({ evaluate, navigate, login, check, fillField, send });
+  } else if (process.argv.includes('--dashboard-only')) {
+    const { runDashboardBrowserTests } = await import('./dashboard-browser-tests.mjs');
+    await runDashboardBrowserTests({ evaluate, login, check,
+      getRequests: () => dashboardRequests.filter(item => !cancelledNetworkRequests.has(item.networkId)).map(item => item.page),
+      getCancelledRequests: () => dashboardRequests.filter(item => cancelledNetworkRequests.has(item.networkId)).map(item => item.page),
+      setFailPage: page => { dashboardFailPage = page; } });
+  } else if (process.argv.includes('--registration-only')) {
+    const { runRegistrationBrowserTests } = await import('./registration-browser-tests.mjs');
+    await runRegistrationBrowserTests({ evaluate, navigate, check, fillField, selectOption, send, getRequests: () => accountRequests });
+  } else if (process.argv.includes('--notifications-only')) {
+    for (const role of ['Patient', 'Doctor', 'Admin']) {
+      notificationItems = initialNotificationItems.map(item => ({ ...item }));
+      await login(role);
+      await testNotificationBell(role);
+    }
+  } else if (process.argv.includes('--notification-pagination-only')) {
+    const { runNotificationPaginationBrowserTests } = await import('./notification-pagination-browser-tests.mjs');
+    await runNotificationPaginationBrowserTests({ evaluate, navigate, login, check, send,
+      setItems: items => { notificationItems = items; }, getItems: () => notificationItems,
+      getRequests: () => notificationPages, getCountGets: () => notificationCountGets,
+      setOlderStatus: status => { olderNotificationStatus = status; } });
+  } else if (process.argv.includes('--readings-pagination-only')) {
+    const { runReadingsPaginationBrowserTests } = await import('./readings-pagination-browser-tests.mjs');
+    await runReadingsPaginationBrowserTests({ evaluate, navigate, login, check,
+      getRequests: () => readingPageRequests, setFailPage: page => { readingFailPage = page; } });
   } else {
+  if (!process.argv.includes('--chat-only')) {
   await navigate('/login');
   await evaluate(`(async () => {
     const { default: React } = await import('/node_modules/.vite/deps/react.js');
@@ -613,7 +758,7 @@ try {
   await delay(3400);
   await check(`!document.querySelector('main').textContent.includes('Doctor added successfully.')`, 'temporary doctor feedback dismisses after three seconds');
   await evaluate(`document.querySelector('nav a[href="/patient/doctors"]').click()`);
-  await check(`document.querySelector('main h2')?.textContent === 'My Doctors' && !document.querySelector('main').textContent.includes('Synthetic Doctor')`, 'My Doctors remains separate');
+  await check(`document.querySelector('main h2')?.textContent === 'My Doctors' && !!document.querySelector('[aria-label="Message Synthetic Doctor Name"]') && !document.querySelector('main').textContent.includes('Synthetic Doctor A') && !document.querySelector('main').textContent.includes('Synthetic Doctor B')`, 'My Doctors shows connected chat participants separately from directory results');
   await spa('/patient/medications');
   await check(`document.querySelectorAll('main button[aria-label^="Delete Synthetic medication"]').length === 2`, 'each medication has a delete button');
   const medicationEditDialog = `document.querySelector('[role="dialog"][aria-labelledby="edit-medication-title"]')`;
@@ -677,7 +822,7 @@ try {
   assert.ok(rows[1].includes('Blood Glucose') && !rows[1].includes('mmHg'));
   assert.ok(rows[2].includes('Blood Pressure and Blood Glucose'));
   assert.ok(rows.every(row => !/9100|92001|9182648|Synthetic backend/.test(row)));
-  assert.ok(rows[0].includes(await evaluate(`new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date('2026-10-30T22:23:09.9182648'))`)));
+  assert.ok(rows[0].includes(await evaluate(`new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date('2026-10-30T22:23:09.9182648Z'))`)));
   passed++;
   console.log('PASS history shows only readable dates, types, and present measurements');
   const editDialog = `document.querySelector('[role="dialog"][aria-labelledby="edit-reading-title"]')`;
@@ -906,6 +1051,7 @@ try {
     ['invalid expiration',{status:200,body:{success:true,token:token({role:'Patient',exp:'future'})}},'Invalid authentication token'],
     ['invalid credentials',{status:400,body:{success:false,message:'Invalid email or password'}},'Invalid email or password.'],
     ['general login failure',{status:400,body:{success:false,message:'Login failed'}},'Login failed. Please try again.'],
+    ['sensitive backend failure',{status:500,body:{success:false,message:'SqlException: password=synthetic-only; Authorization: Bearer synthetic-only <script>window.__unsafeLogin=true</script>'}},'Login failed. Please try again.'],
     ['network failure',{network:true},'Unable to connect to the server.'],
     ['locked account',{status:400,body:{success:false,message:'Account is locked out , please try again later'}},'Your account is temporarily locked. Please try again later.'],
     ['new lockout',{status:400,body:{success:false,message:'Account is locked duo to multiple failed login attempts'}},'Your account is temporarily locked. Please try again later.'],
@@ -915,6 +1061,7 @@ try {
     const count=await submit(response);
     await check(`location.pathname==='/login' && !document.querySelector('nav') && document.querySelector('[role="alert"]')?.textContent.includes(${JSON.stringify(expected)})`, `${label}: safe error and no protected content`);
     await check(`localStorage.getItem('authToken')===null`, `${label}: no token saved`);
+      if (label === 'sensitive backend failure') await check(`!document.body.textContent.includes('synthetic-only') && !window.__unsafeLogin`, 'backend diagnostics are neither displayed nor executed');
     if(label==='unconfirmed email') await check(`document.querySelector('[role="alert"]').classList.contains('MuiAlert-colorWarning')`, 'unconfirmed email uses a warning Alert');
     await delay(200);
     assert.equal(loginRequests,count+1,`${label}: exactly one request`);
@@ -931,12 +1078,9 @@ try {
   await check(`location.pathname==='/login' && !document.querySelector('nav') && document.querySelector('[role="alert"]')?.textContent.includes('expired')`, 'HTTP 401 invalidates the session');
   await login('Patient',{exp:(Date.now()+3000)/1000});
   await check(`location.pathname==='/login' && !document.querySelector('nav')`, 'idle JWT expiration ends the session');
+  notificationItems = initialNotificationItems.map(item => ({ ...item }));
   await login('Admin');
-  await evaluate(`document.querySelector('[aria-label="Notifications"]').click()`);
-  await check(`document.querySelector('#notification-menu')?.textContent.includes('Notifications are not connected yet')`, 'navbar notifications menu opens');
-  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' });
-  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape' });
-  await check(`!document.querySelector('#notification-menu')`, 'navbar notifications menu closes');
+  await testNotificationBell('Admin');
   await evaluate(`document.querySelector('[aria-label="Account menu"]').click()`);
   await check(`!!document.querySelector('#account-menu')`, 'navbar account menu opens');
   await evaluate(`[...document.querySelectorAll('[role="menuitem"]')].find(item=>item.textContent==='Log out').click()`);
@@ -981,6 +1125,8 @@ try {
     const fields = { fullName: 'Synthetic User', userName: 'synthetic.user', email: 'synthetic@example.invalid', password: 'Synthetic1!', confirmPassword: 'Synthetic1!' };
     if (path === '/register') {
       Object.assign(fields, { phoneNumber: '0512345678', city: 'Nablus', age: '26', height: '170', weight: '70' });
+    } else {
+      Object.assign(fields, { phoneNumber: '+44 020 1234 5678', city: 'Nablus' });
     }
     for (const [name, value] of Object.entries(fields)) {
       await fillField(name, value);
@@ -1005,6 +1151,8 @@ try {
     else {
       assert.equal(request.data.specialization, 'Cardiology');
       assert.equal(request.data.CertificateFile.fileName, 'certificate.pdf');
+      assert.equal(request.data.City, 'Nablus');
+      assert.equal(request.data.PhoneNumber, '+44 020 1234 5678');
     }
     passed++;
     console.log(`PASS ${path}: correct endpoint, method, Yup-transformed body, and single request`);
@@ -1032,25 +1180,31 @@ try {
   assert.ok(accountRequests.at(-1).path.endsWith('/Account/ResetPassword'));
   assert.equal(accountRequests.at(-1).method, 'PATCH');
   assert.deepEqual(accountRequests.at(-1).data, { email: 'synthetic@example.invalid', code: '123456', newPassword: 'Synthetic1!' });
-  await login('Patient', { 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': 'a1234567-1234-5678-abcd-123456789abc' });
+  }
   chatRestRequests = [];
+  await login('Patient', { 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': 'a1234567-1234-5678-abcd-123456789abc' });
+  await until(() => evaluate(`import('/src/api/queryClient.js').then(({queryClient}) => queryClient.isFetching({queryKey:['patientChats']}) === 0 && queryClient.getQueriesData({queryKey:['patientChats']}).some(([,data]) => Array.isArray(data)))`), 'dashboard conversation prefetch settles');
+  const initialPatientChatRequests = [...chatRestRequests];
+  assert.ok(initialPatientChatRequests.length >= 1 && initialPatientChatRequests.length <= 2, 'initial StrictMode mount is bounded to two GET attempts');
+  assert.ok(initialPatientChatRequests.every(path => path === '/api/Patient/Chat'), 'dashboard never fetches unselected message history');
   await spa('/patient/messages');
   await send('Emulation.setFocusEmulationEnabled', { enabled: true });
   await check(`!!window.__chatTest && document.querySelector('main').textContent.includes('Connected') && document.querySelector('main').textContent.includes('Synthetic Doctor Name') && !document.querySelector('main').textContent.includes('Doctor #')`, 'Patient chat list shows other participant fullName');
-  assert.equal(await evaluate('window.__chatTest.hubUrl'), 'https://chatsystem.runasp.net/hubs/chat');
-  assert.equal(await evaluate('window.__chatTest.tokenPresent && window.__chatTest.automaticReconnect'), true);
-  assert.equal(await evaluate('window.__chatTest.starts'), 1, 'StrictMode starts one connection');
-  assert.deepEqual(chatRestRequests, ['/api/Patient/Chat'], 'history waits for a selected conversation');
+  assert.equal(await evaluate('window.__chatTest.hubs.chat.url'), 'https://chatsystem.runasp.net/hubs/chat');
+  assert.equal(await evaluate('window.__chatTest.hubs.chat.tokenPresent && window.__chatTest.hubs.chat.automaticReconnect'), true);
+  assert.equal(await evaluate('window.__chatTest.hubs.chat.starts'), 1, 'StrictMode starts one chat connection');
+  assert.equal(await evaluate('window.__chatTest.hubs.notifications.starts'), 1, 'StrictMode starts one notification connection');
+  assert.deepEqual(chatRestRequests, initialPatientChatRequests, 'Chat reuses the dashboard cache and history waits for a selected conversation');
   chatHistoryDelay = 600;
-  await evaluate(`[...document.querySelectorAll('main [role="button"]')].find(button => button.textContent === 'Synthetic Doctor Name').click()`);
+  await evaluate(`[...document.querySelectorAll('[aria-label="Conversations"] [role="button"]')].find(button => [...button.querySelectorAll('p')].some(text => text.textContent === 'Synthetic Doctor Name')).click()`);
   await check(`[...document.querySelectorAll('main h3')].some(heading => heading.textContent === 'Synthetic Doctor Name')`, 'Patient conversation header shows fullName');
   await until(() => chatRestRequests.includes('/api/Patient/Chat/701/Messages'), 'dynamic message history endpoint');
   await evaluate(`window.__chatTest.emit({ id: 103, chatId: 701, senderId: 'b1234567-1234-5678-abcd-123456789abc', content: 'Arrived during history', createdAt: '2026-11-14T11:00:00Z', isRead: false })`);
   await evaluate(`window.__chatTest.receipt({ chatId: 701, readAt: '2026-11-14T18:00:00Z' })`);
   await check(`document.querySelector('[role="log"]').textContent.includes('Earlier own message') && document.querySelector('[role="log"]').textContent.includes('Arrived during history')`, 'REST completion preserves in-flight real-time messages');
-  const ownAlignment = await evaluate(`getComputedStyle([...document.querySelectorAll('[role="log"] p')].find(element => element.textContent === 'Earlier own message').parentElement).alignSelf`);
+  const ownAlignment = await evaluate(`getComputedStyle([...document.querySelectorAll('[role="log"] p')].find(element => element.textContent === 'Earlier own message').parentElement).alignSelf.replace("flow-", "flex-")`);
   assert.equal(ownAlignment, 'flex-end', 'confirmed GUID claim aligns historical own messages');
-  const receivedAlignment = await evaluate(`getComputedStyle([...document.querySelectorAll('[role="log"] p')].find(element => element.textContent === 'Earlier received message').parentElement).alignSelf`);
+  const receivedAlignment = await evaluate(`getComputedStyle([...document.querySelectorAll('[role="log"] p')].find(element => element.textContent === 'Earlier received message').parentElement).alignSelf.replace("flow-", "flex-")`);
   assert.equal(receivedAlignment, 'flex-start');
   await check(`[...document.querySelectorAll('[role="log"] p')].find(element => element.textContent === 'Earlier own message').parentElement.querySelector('[aria-label="Read"]') != null`, 'receipt during history fetch updates sent history');
   assert.equal(await evaluate(`[...document.querySelectorAll('[role="log"] p')].find(element => element.textContent === 'Earlier received message').parentElement.querySelector('[role="img"]') === null`), true, 'received messages have no read indicator');
@@ -1104,7 +1258,7 @@ try {
   await check(`document.querySelector('[role="log"]').textContent.includes('Recovered after reconnect')`, 'reconnect recovers missed history');
   await check(`[...document.querySelectorAll('[role="log"] p')].find(element => element.textContent === 'Synthetic new message').parentElement.querySelector('[aria-label="Read"]') != null`, 'history refetch cannot downgrade read messages');
   assert.equal(chatRestRequests.filter(path => path.endsWith('/701/Messages')).length, historyBeforeReconnect + 1);
-  await evaluate(`[...document.querySelectorAll('main [role="button"]')].find(button => button.textContent === 'Doctor').click()`);
+  await evaluate(`[...document.querySelectorAll('[aria-label="Conversations"] [role="button"]')].find(button => [...button.querySelectorAll('p')].some(text => text.textContent === 'Doctor')).click()`);
   await check(`[...document.querySelectorAll('main h3')].some(heading => heading.textContent === 'Doctor')`, 'Patient chat uses Doctor fallback for null fullName');
   await check(`document.querySelector('[role="log"]').textContent.includes('No messages yet.') && !document.querySelector('[role="log"]').textContent.includes('Earlier own message')`, 'switching conversations isolates messages and supports empty history');
   await delay(400);
@@ -1124,22 +1278,26 @@ try {
     { id: 7101, title: 'Doctor notice one', message: 'Synthetic general notification', isRead: false, createdAt: '2026-11-23T17:58:13' },
     { id: 7202, title: 'Doctor notice two', message: 'Synthetic second notification', isRead: false, createdAt: '2026-11-23T18:00:00' },
   ];
+  chatRestRequests = [];
   await login('Doctor', { 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': 'd1234567-1234-5678-abcd-123456789abc' });
   await testNotificationBell('Doctor');
-  chatRestRequests = [];
+  await until(() => evaluate(`import('/src/api/queryClient.js').then(({queryClient}) => queryClient.isFetching({queryKey:['doctorChats']}) === 0)`), 'doctor conversation prefetch settles');
+  const initialDoctorChatRequests = [...chatRestRequests];
+  assert.ok(initialDoctorChatRequests.length >= 1 && initialDoctorChatRequests.length <= 2, 'Doctor initial StrictMode mount is bounded to two GET attempts');
+  assert.ok(initialDoctorChatRequests.every(path => path === '/api/Doctor/Chat'), 'Doctor dashboard never fetches unselected message history');
   await evaluate(`document.querySelector('nav a[href="/doctor/messages"]').click()`);
   await check(`location.pathname === '/doctor/messages' && document.querySelector('h1').textContent === 'Messages' && document.querySelector('main').textContent.includes('Connected') && document.querySelector('main').textContent.includes('Synthetic Patient Name') && !document.querySelector('main').textContent.includes('Patient #')`, 'Doctor chat list shows other participant fullName');
-  assert.deepEqual(chatRestRequests, ['/api/Doctor/Chat'], 'Doctor fetches only its conversation endpoint before selection');
+  assert.deepEqual(chatRestRequests, initialDoctorChatRequests, 'Doctor Chat reuses the dashboard cache without fetching unselected history');
   assert.equal(await evaluate('window.__chatTest.tokenPresent'), true, 'Doctor hub uses authenticated session token');
   await evaluate(`window.__chatTest.senderId = 'd1234567-1234-5678-abcd-123456789abc'`);
   for (const [chatId, participantName] of [[301, 'Synthetic Patient Name'], [808, 'Patient']]) {
-    await evaluate(`[...document.querySelectorAll('main [role="button"]')].find(button => button.textContent === '${participantName}').click()`);
+    await evaluate(`[...document.querySelectorAll('[aria-label="Conversations"] [role="button"]')].find(button => [...button.querySelectorAll('p')].some(text => text.textContent === '${participantName}')).click()`);
     await check(`[...document.querySelectorAll('main h3')].some(heading => heading.textContent === '${participantName}')`, 'Doctor conversation header shows fullName or Patient fallback');
     await until(() => chatRestRequests.includes(`/api/Doctor/Chat/${chatId}/Messages`), 'Doctor fetches the selected dynamic chat ID');
     if (chatId === 301) {
       await check(`document.querySelector('[role="log"]').textContent.includes('Doctor historical reply') && !document.querySelector('[role="log"]').textContent.includes('Earlier own message')`, 'Doctor history remains isolated from Patient cache');
-      assert.equal(await evaluate(`getComputedStyle([...document.querySelectorAll('[role="log"] p')].find(element => element.textContent === 'Doctor historical reply').parentElement).alignSelf`), 'flex-end');
-      assert.equal(await evaluate(`getComputedStyle([...document.querySelectorAll('[role="log"] p')].find(element => element.textContent === 'Patient historical message').parentElement).alignSelf`), 'flex-start');
+      assert.equal(await evaluate(`getComputedStyle([...document.querySelectorAll('[role="log"] p')].find(element => element.textContent === 'Doctor historical reply').parentElement).alignSelf.replace("flow-", "flex-")`), 'flex-end');
+      assert.equal(await evaluate(`getComputedStyle([...document.querySelectorAll('[role="log"] p')].find(element => element.textContent === 'Patient historical message').parentElement).alignSelf.replace("flow-", "flex-")`), 'flex-start');
       await check(`[...document.querySelectorAll('[role="log"] p')].find(element => element.textContent === 'Doctor historical reply').parentElement.querySelector('[aria-label="Read"]') != null`, 'Doctor historical isRead state renders a double check');
     } else {
       await check(`document.querySelector('[role="log"]').textContent.includes('No messages yet.') && !document.querySelector('[role="log"]').textContent.includes('Doctor historical reply')`, 'Doctor switches to a separate empty conversation');
@@ -1152,7 +1310,7 @@ try {
     assert.equal(await evaluate('window.__chatTest.calls.length'), callsBefore + 1);
     assert.deepEqual(await evaluate('window.__chatTest.calls.at(-1)'), { method: 'SendMessage', chatId, content: `Doctor dynamic reply ${chatId}` });
     assert.equal(await evaluate(`[...document.querySelectorAll('[role="log"] p')].filter(element => element.textContent === 'Doctor dynamic reply ${chatId}').length`), 1, 'Doctor echo and invocation result deduplicate');
-    assert.equal(await evaluate(`getComputedStyle([...document.querySelectorAll('[role="log"] p')].find(element => element.textContent === 'Doctor dynamic reply ${chatId}').parentElement).alignSelf`), 'flex-end');
+    assert.equal(await evaluate(`getComputedStyle([...document.querySelectorAll('[role="log"] p')].find(element => element.textContent === 'Doctor dynamic reply ${chatId}').parentElement).alignSelf.replace("flow-", "flex-")`), 'flex-end');
     await delay(400);
     assert.ok(await evaluate(`window.__chatTest.readCalls.some(call => call.chatId === ${chatId})`), 'Doctor opening marks the selected dynamic ID');
     await check(`[...document.querySelectorAll('[role="log"] p')].find(element => element.textContent === 'Doctor dynamic reply ${chatId}').parentElement.querySelector('[aria-label="Saved, not marked as read"]') != null`, 'Doctor outgoing message is initially saved and unread');
@@ -1184,8 +1342,10 @@ try {
   assert.ok(chatRestRequests.every(path => path.startsWith('/api/Doctor/Chat')), 'Doctor never uses Patient REST endpoints');
   await evaluate(`import('/src/auth/session.js').then(({ authSession }) => authSession.logout())`);
   await check(`location.pathname === '/login' && !document.querySelector('[role="log"]') && window.__chatTest.stops >= 1`, 'Doctor logout cleans up the shared hub and messages');
-  passed++;
-  console.log('PASS send-code, resend, and password reset use the original request contracts');
+  if (!process.argv.includes('--chat-only')) {
+    passed++;
+    console.log('PASS send-code, resend, and password reset use the original request contracts');
+  }
   assert.deepEqual(failures,[],'no uncaught browser exceptions or interception errors');
   console.log(`\n${passed} browser checks passed. All API responses were synthetic; no live login requests were sent.`);
   }
