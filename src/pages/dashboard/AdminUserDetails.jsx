@@ -79,7 +79,7 @@ export default function AdminUserDetails({ userId, onClose }) {
       else if (kind === 'delete') result = await deleteUser.mutateAsync({ userId, reason });
       else if (kind === 'unblock') result = await unblock.mutateAsync(userId);
       else if (kind === 'restore') result = await restore.mutateAsync(userId);
-      else result = await endConnection.mutateAsync({ doctorId: doctor.id, patientId: data.patientId });
+      else result = await endConnection.mutateAsync({ doctorId: doctor.doctorId, patientId: data.patientId });
       setMessage({ id: Date.now(), text: result?.message || 'Done.' });
       setDialog(null);
     } catch (error) {
@@ -185,8 +185,8 @@ export default function AdminUserDetails({ userId, onClose }) {
               ) : (
                 <Stack spacing={1}>
                   {data.activeDoctors.map(doctor => (
-                    <Stack key={doctor.id} direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
-                      <Typography sx={{ overflowWrap: 'anywhere' }}>{doctor.name}</Typography>
+                    <Stack key={doctor.doctorId} direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
+                      <Typography sx={{ overflowWrap: 'anywhere' }}>{doctor.fullName}</Typography>
                       <Button size="small" color="error" onClick={() => openDialog('endConnection', doctor)} sx={{ borderRadius: 3, flexShrink: 0 }}>End connection</Button>
                     </Stack>
                   ))}
@@ -227,7 +227,7 @@ export default function AdminUserDetails({ userId, onClose }) {
           <Stack spacing={2} sx={{ pt: 1 }}>
             {dialogError && <TemporaryAlert key={Math.max(block.submittedAt, unblock.submittedAt, deleteUser.submittedAt, restore.submittedAt, endConnection.submittedAt)} onClose={() => setDialogError('')} severity="error">{dialogError}</TemporaryAlert>}
             <DialogContentText>
-              {confirmTexts[dialog?.kind]?.text}{dialog?.doctor && ` (${dialog.doctor.name})`}
+              {confirmTexts[dialog?.kind]?.text}{dialog?.doctor && ` (${dialog.doctor.fullName})`}
             </DialogContentText>
           </Stack>
         </DialogContent>

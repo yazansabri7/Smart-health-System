@@ -6,6 +6,9 @@ import MaterialIcon from '../../components/layout/MaterialIcon';
 import usePatientProfile from '../../hooks/usePatientProfile.js';
 import useDashboardReadings from '../../hooks/useDashboardReadings.js';
 import useGetMedications from '../../hooks/useGetMedications.js';
+import useMyAnalysisHistory from '../../hooks/useMyAnalysisHistory.js';
+import { RiskChip } from '../readings/AnalysisCard.jsx';
+import { formatAnalysisDate } from '../../services/analysisFormat.js';
 import useChats, { useUnreadMessagesCount } from '../../hooks/useChats.js';
 import DashboardCard from './DashboardCard.jsx';
 import StatCard from './StatCard.jsx';
@@ -72,6 +75,7 @@ export default function PatientDashboard() {
   const profile = usePatientProfile();
   const readings = useDashboardReadings();
   const medications = useGetMedications();
+  const analyses = useMyAnalysisHistory(1);
   const chats = useChats('Patient');
   const unreadMessages = useUnreadMessagesCount('Patient');
 
@@ -200,6 +204,29 @@ export default function PatientDashboard() {
               );
             })}
           </Stack>
+        </DashboardCard>
+
+        <DashboardCard index={11} title="Latest AI analysis" skeleton="list" isPending={analyses.isPending} isError={analyses.isError}
+          isFetching={analyses.isFetching} onRetry={() => analyses.refetch()}
+          action={(analyses.data || []).length > 0 && <Button component={Link} to="/patient/predictions" size="small" endIcon={<MaterialIcon name="arrow_forward" />}>View</Button>}
+          isEmpty={(analyses.data || []).length === 0}
+          empty={
+            <Stack alignItems="flex-start" spacing={2} sx={{ py: 2 }}>
+              <Typography color="text.secondary">No analyses yet. Get insights from your readings.</Typography>
+              <Button component={Link} to="/patient/predictions" variant="contained" startIcon={<MaterialIcon name="psychology" />} sx={{ borderRadius: 3 }}>Run your first analysis</Button>
+            </Stack>
+          }>
+          {(analyses.data || [])[0] && (
+            <Stack spacing={1.5}>
+              <Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between">
+                <RiskChip riskLevel={analyses.data[0].riskLevel} />
+                <Typography variant="caption" color="text.secondary">{formatAnalysisDate(analyses.data[0].createdAt)}</Typography>
+              </Stack>
+              <Box sx={{ overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                <Typography>{analyses.data[0].summary}</Typography>
+              </Box>
+            </Stack>
+          )}
         </DashboardCard>
 
         <DashboardCard index={10} title="My medications" skeleton="list" isPending={medications.isPending} isError={medications.isError}

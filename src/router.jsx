@@ -5,7 +5,8 @@ import PageLoadError from './components/layout/PageLoadError.jsx';
 import { createBrowserRouter } from 'react-router-dom';
 import Authlayout from './layouts/Authlayout';
 import Login from './pages/login/Login';
-import DashboardPlaceholder from './pages/dashboard/DashboardPlaceholder';
+import AiPredictions from './pages/readings/AiPredictions';
+import Alerts from './pages/readings/Alerts';
 import AccessDenied from './pages/dashboard/AccessDenied';
 import NotFound from './pages/NotFound';
 import ProtectedRoute from './auth/ProtectedRoute';
@@ -42,8 +43,8 @@ const router = createBrowserRouter([
           { path: 'available-doctors', element: <AvailableDoctors /> },
           { path: 'doctors', element: <MyDoctors /> },
           { path: 'messages', element: <ChatPage role="Patient" /> },
-          { path: 'alerts', element: <DashboardPlaceholder title="Alerts" icon="notifications" role="Patient" /> },
-          { path: 'predictions', element: <DashboardPlaceholder title="AI Predictions" icon="psychology" role="Patient" /> },
+          { path: 'alerts', element: <Alerts /> },
+          { path: 'predictions', element: <AiPredictions /> },
           { path: 'profile', element: <PatientProfile /> },
         ],
       },
