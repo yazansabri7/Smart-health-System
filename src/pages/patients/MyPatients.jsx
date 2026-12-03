@@ -81,9 +81,9 @@ export default function MyPatients() {
         <DialogTitle id="remove-patient-title">Remove patient</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
-            {request.isError && <Alert severity="error">
+            {request.isError && <TemporaryAlert key={request.submittedAt} severity="error">
               {typeof backendMessage === 'string' && backendMessage.trim() ? backendMessage : 'Failed to remove the patient. Please try again.'}
-            </Alert>}
+            </TemporaryAlert>}
             <DialogContentText>
               Are you sure you want to remove {patientToRemove?.fullName?.trim() || 'this patient'} from your patients?
             </DialogContentText>

@@ -263,6 +263,9 @@ export function createNotificationService({ store = authSession, createConnectio
     entry = candidate;
     candidate.connection.on('ReceiveNotification', candidate.receive);
     candidate.connection.on('ForceLogout', candidate.forceLogout);
+    candidate.connection.onreconnected(() => {
+      if (isCurrent(candidate)) consumers.forEach(consumer => consumer.onReconnected?.());
+    });
     // Notifications are still polled, so a failed start is not shown to the user.
     candidate.connection.start().catch(() => {});
   }

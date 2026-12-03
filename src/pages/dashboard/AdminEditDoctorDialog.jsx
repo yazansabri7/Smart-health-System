@@ -1,5 +1,6 @@
+import TemporaryAlert from '../../components/layout/TemporaryAlert.jsx';
 import { useRef, useState } from 'react';
-import { Alert, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Stack, Switch, TextField } from '@mui/material';
+import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Stack, Switch, TextField } from '@mui/material';
 import { Controller, useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { editDoctorSchema } from '../../validations/authSchemas.js';
@@ -44,7 +45,7 @@ export default function AdminEditDoctorDialog({ user, onClose, onUpdated }) {
         <DialogTitle id="edit-admin-doctor-title">Edit doctor</DialogTitle>
         <DialogContent>
           <Stack spacing={3} sx={{ pt: 1 }}>
-            {error && <Alert severity="error">{error}</Alert>}
+            {error && <TemporaryAlert key={request.submittedAt} onClose={() => setError('')} severity="error">{error}</TemporaryAlert>}
             <Controller name="specialization" control={control} render={({ field }) => (
               <TextField {...field} select label="Specialization" required fullWidth disabled={pending}
                 error={!!errors.specialization} helperText={errors.specialization?.message}

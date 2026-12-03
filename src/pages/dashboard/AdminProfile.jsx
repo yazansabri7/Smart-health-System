@@ -45,9 +45,9 @@ function EditAdminProfileDialog({ profile, onClose, onUpdated }) {
         <DialogTitle id="edit-admin-profile-title">Edit Profile</DialogTitle>
         <DialogContent>
           <Stack spacing={3} sx={{ pt: 1 }}>
-            {request.isError && <Alert severity="error">
+            {request.isError && <TemporaryAlert key={request.submittedAt} severity="error">
               {typeof backendMessage === 'string' && backendMessage.trim() ? backendMessage : 'Unable to update your profile. Please try again.'}
-            </Alert>}
+            </TemporaryAlert>}
             <TextField {...register('fullName')} label="Full Name" required fullWidth disabled={pending}
               error={!!errors.fullName} helperText={errors.fullName?.message} sx={{ '& .MuiOutlinedInput-root': { borderRadius: 3 } }} />
             <TextField {...register('phoneNumber')} label="Phone Number" type="tel" fullWidth disabled={pending}

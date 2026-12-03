@@ -225,7 +225,7 @@ export default function AdminUserDetails({ userId, onClose }) {
         <DialogTitle id="user-confirm-title">{confirmTexts[dialog?.kind]?.title}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
-            {dialogError && <Alert severity="error">{dialogError}</Alert>}
+            {dialogError && <TemporaryAlert key={Math.max(block.submittedAt, unblock.submittedAt, deleteUser.submittedAt, restore.submittedAt, endConnection.submittedAt)} onClose={() => setDialogError('')} severity="error">{dialogError}</TemporaryAlert>}
             <DialogContentText>
               {confirmTexts[dialog?.kind]?.text}{dialog?.doctor && ` (${dialog.doctor.name})`}
             </DialogContentText>
@@ -246,7 +246,7 @@ export default function AdminUserDetails({ userId, onClose }) {
           <DialogTitle id="user-reason-title">{dialog?.kind === 'block' ? 'Block user' : 'Delete user'}</DialogTitle>
           <DialogContent>
             <Stack spacing={2} sx={{ pt: 1 }}>
-              {dialogError && <Alert severity="error">{dialogError}</Alert>}
+              {dialogError && <TemporaryAlert key={Math.max(block.submittedAt, unblock.submittedAt, deleteUser.submittedAt, restore.submittedAt, endConnection.submittedAt)} onClose={() => setDialogError('')} severity="error">{dialogError}</TemporaryAlert>}
               <DialogContentText>Write the reason for {dialog?.kind === 'block' ? 'blocking' : 'deleting'} {data?.fullName || 'this user'}.</DialogContentText>
               <TextField {...register('reason')} label="Reason" required multiline minRows={3} fullWidth disabled={pending}
                 error={!!errors.reason} helperText={errors.reason?.message} sx={{ '& .MuiOutlinedInput-root': { borderRadius: 3 } }} />

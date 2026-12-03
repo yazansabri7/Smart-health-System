@@ -10,6 +10,7 @@ import useDeleteMedication from '../../hooks/useDeleteMedication.js';
 import useUpdateMedication from '../../hooks/useUpdateMedication.js';
 import useAuth from '../../auth/useAuth.js';
 import { medicationSchema } from '../../validations/medicationSchema.js';
+import { formatMedicationCreatedAt } from '../../services/medicationDates.js';
 
 const defaultValues = { name: '', dosage: '', frequency: '' };
 
@@ -150,11 +151,14 @@ function MedicationsContent({ version }) {
           <Typography color="text.secondary">No medications added yet.</Typography>
         ) : (
           <Stack spacing={3}>
-            {medications.map(medication => (
+            {medications.map(medication => {
+              const addedOn = formatMedicationCreatedAt(medication.createdAt);
+              return (
               <Box key={medication.id} sx={{ overflowWrap: 'anywhere' }}>
                 <Typography component="h4" variant="subtitle1" sx={{ fontWeight: 600 }}>{medication.name}</Typography>
                 <Typography color="text.secondary">Dosage: {medication.dosage}</Typography>
                 <Typography color="text.secondary">Frequency: {medication.frequency}</Typography>
+                {addedOn && <Typography component="p" variant="caption" color="text.secondary" sx={{ mt: 0.5 }}>Added on: {addedOn}</Typography>}
                 <Button size="small" disabled={deleteRequest.isPending || savingPending}
                   startIcon={<MaterialIcon name="edit" />} sx={{ mt: 1, mr: 1, borderRadius: 3 }}
                   aria-label={`Edit ${medication.name}`} onClick={() => handleEdit(medication)}>
@@ -170,7 +174,8 @@ function MedicationsContent({ version }) {
                   Delete
                 </Button>
               </Box>
-            ))}
+              );
+            })}
           </Stack>
         )}
       </Paper>

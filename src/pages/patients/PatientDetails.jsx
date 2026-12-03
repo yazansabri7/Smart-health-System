@@ -1,3 +1,4 @@
+import TemporaryAlert from '../../components/layout/TemporaryAlert.jsx';
 import { useState } from 'react';
 import { Alert, Avatar, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Paper, Stack, Typography } from '@mui/material';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -7,6 +8,7 @@ import usePatientReadings from '../../hooks/usePatientReadings.js';
 import usePatientMedications from '../../hooks/usePatientMedications.js';
 import ReadingHistory from '../readings/ReadingHistory.jsx';
 import useRemovePatient from '../../hooks/useRemovePatient.js';
+import { formatMedicationCreatedAt } from '../../services/medicationDates.js';
 
 export default function PatientDetails() {
   const { patientId: routeId } = useParams();
@@ -114,13 +116,17 @@ export default function PatientDetails() {
               <Typography color="text.secondary">No medications yet.</Typography>
             ) : (
               <Stack spacing={3}>
-                {medications.data.map(medication => (
+                {medications.data.map(medication => {
+                  const addedOn = formatMedicationCreatedAt(medication.createdAt);
+                  return (
                   <Box key={medication.id} sx={{ overflowWrap: 'anywhere' }}>
                     <Typography component="h4" variant="subtitle1" sx={{ fontWeight: 600 }}>{medication.name}</Typography>
                     <Typography color="text.secondary">Dosage: {medication.dosage}</Typography>
                     <Typography color="text.secondary">Frequency: {medication.frequency}</Typography>
+                    {addedOn && <Typography component="p" variant="caption" color="text.secondary" sx={{ mt: 0.5 }}>Added on: {addedOn}</Typography>}
                   </Box>
-                ))}
+                  );
+                })}
               </Stack>
             )}
           </Paper>
@@ -131,9 +137,9 @@ export default function PatientDetails() {
         <DialogTitle id="remove-patient-title">Remove patient</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
-            {request.isError && <Alert severity="error">
+            {request.isError && <TemporaryAlert key={request.submittedAt} severity="error">
               {typeof backendMessage === 'string' && backendMessage.trim() ? backendMessage : 'Failed to remove the patient. Please try again.'}
-            </Alert>}
+            </TemporaryAlert>}
             <DialogContentText>
               Are you sure you want to remove {name || 'this patient'} from your patients?
             </DialogContentText>

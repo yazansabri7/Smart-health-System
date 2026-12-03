@@ -2,12 +2,14 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/client.js';
 import useAuth from '../auth/useAuth.js';
 import { authSession } from '../auth/session.js';
+import { sortMedicationsNewestFirst } from '../services/medicationDates.js';
 
 export default function useGetMedications() {
   const { session, version } = useAuth();
 
   return useQuery({
     queryKey: ['medications', version],
+    select: sortMedicationsNewestFirst,
     enabled: session?.role === 'Patient',
     staleTime: 60000,
     retry: false,

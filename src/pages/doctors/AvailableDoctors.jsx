@@ -12,10 +12,11 @@ function AvailableDoctorsContent() {
   const { data: doctors = [], isPending, isError, error, refetch, isFetching } = useAvailableDoctors();
   const request = useAddDoctor();
   const connections = useChats('Patient');
-  // Current contract: every active connection has a chat, even without messages.
-  // Revisit this source if disconnection or historical chats are introduced.
-  const connectedDoctorIds = new Set((connections.data || []).filter(chat => chat.isActive !== false).map(chat => chat.doctorId));
-  const connectionStateReady = connections.isSuccess && !connections.isFetching;
+  // Historical chats remain in the response; only active chats represent connections.
+  const validConnections = (connections.data || []).every(chat =>
+    Number.isSafeInteger(chat?.doctorId) && chat.doctorId > 0 && typeof chat.isActive === 'boolean');
+  const connectedDoctorIds = new Set((connections.data || []).filter(chat => chat?.isActive === true).map(chat => chat.doctorId));
+  const connectionStateReady = connections.isSuccess && !connections.isFetching && validConnections;
   const adding = useRef(false);
   const backendMessage = request.error?.response?.data?.message || request.error?.message;
 
@@ -40,7 +41,7 @@ function AvailableDoctorsContent() {
       <Typography color="text.secondary" sx={{ mb: 3 }}>Choose a doctor to add to your care team.</Typography>
       <Box>
         <Stack spacing={3}>
-          {connections.isError && <Alert severity="error" action={
+          {(connections.isError || !validConnections) && <Alert severity="error" action={
             <Button color="inherit" disabled={connections.isFetching} onClick={() => connections.refetch()}>Try again</Button>
           }>Unable to check doctor connections. Please try again.</Alert>}
           {connections.isPending && <Typography role="status" color="text.secondary">Checking your doctor connections...</Typography>}

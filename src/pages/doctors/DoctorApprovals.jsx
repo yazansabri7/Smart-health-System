@@ -98,7 +98,7 @@ function DoctorApprovalsContent() {
         </Button>
       </Stack>
       <Stack spacing={3}>
-        {location.state?.message && <TemporaryAlert severity="success">{location.state.message}</TemporaryAlert>}
+        {location.state?.message && <TemporaryAlert key={location.key} severity="success">{location.state.message}</TemporaryAlert>}
         {successMessage && <TemporaryAlert key={`${approve.submittedAt}-${reject.submittedAt}`} severity="success">{successMessage}</TemporaryAlert>}
         {download.isError && <TemporaryAlert key={download.submittedAt} severity="error">
           {getMessage(download.error, 'Unable to download the certificate. Please try again.')}
@@ -181,7 +181,7 @@ function DoctorApprovalsContent() {
         <DialogTitle id="approve-doctor-title">Approve doctor</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
-            {approve.isError && <Alert severity="error">{getMessage(approve.error, 'Failed to approve the doctor. Please try again.')}</Alert>}
+            {approve.isError && <TemporaryAlert key={approve.submittedAt} severity="error">{getMessage(approve.error, 'Failed to approve the doctor. Please try again.')}</TemporaryAlert>}
             <DialogContentText>
               Are you sure you want to approve {doctorToApprove?.fullName?.trim() || 'this doctor'}? The account can be used after the email is confirmed.
             </DialogContentText>
@@ -202,7 +202,7 @@ function DoctorApprovalsContent() {
           <DialogTitle id="reject-doctor-title">Reject doctor</DialogTitle>
           <DialogContent>
             <Stack spacing={2} sx={{ pt: 1 }}>
-              {reject.isError && <Alert severity="error">{getMessage(reject.error, 'Failed to reject the doctor. Please try again.')}</Alert>}
+              {reject.isError && <TemporaryAlert key={reject.submittedAt} severity="error">{getMessage(reject.error, 'Failed to reject the doctor. Please try again.')}</TemporaryAlert>}
               <DialogContentText>
                 Write the reason for rejecting {doctorToReject?.fullName?.trim() || 'this doctor'}. The doctor will see it.
               </DialogContentText>

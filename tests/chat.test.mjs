@@ -522,7 +522,7 @@ function fakeHub() {
     handlers: new Map(), stops: 0, state: 'Disconnected',
     on(event, callback) { this.handlers.set(event, callback); },
     off(event, callback) { if (this.handlers.get(event) === callback) this.handlers.delete(event); },
-    onreconnecting() {}, onreconnected() {}, onclose() {},
+    onreconnecting() {}, onreconnected(callback) { this.reconnected = callback; }, onclose() {},
     async start() { this.state = 'Connected'; },
     async stop() { this.stops++; this.state = 'Disconnected'; },
   };
@@ -551,6 +551,21 @@ test('ReceiveNotification reaches consumers and adds the notification to the cac
   await flush();
   assert.equal(hub.stops, 1);
   store.logout();
+});
+
+test('notification transport recovery notifies consumers and ignores callbacks from an ended account', async () => {
+  const store = createSessionStore();
+  store.establish(jwt({ role: 'Doctor' }), store.beginLogin());
+  const hub = fakeHub();
+  const service = createNotificationService({ store, createConnection: () => hub });
+  let recoveries = 0;
+  const release = service.acquire({ onReconnected: () => recoveries++ });
+  hub.reconnected();
+  assert.equal(recoveries, 1);
+  store.logout();
+  hub.reconnected();
+  assert.equal(recoveries, 1);
+  release(); await flush();
 });
 
 test('ForceLogout from either hub clears the session with the right reason and stops the hub', async () => {

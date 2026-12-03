@@ -4,6 +4,7 @@ import { api } from '../api/client.js';
 import useAuth from '../auth/useAuth.js';
 import { authSession } from '../auth/session.js';
 import { notificationService } from '../services/signalrService.js';
+import { chatKeys } from '../api/chat.js';
 
 export default function useNotifications(open) {
   const { session, version } = useAuth();
@@ -31,7 +32,7 @@ export default function useNotifications(open) {
 }
 
 // Puts a new notification at the top of the list and raises the unread count.
-export function addNotificationToCache(queryClient, version, notification) {
+export function addNotificationToCache(queryClient, version, notification, role) {
   queryClient.setQueryData(['notifications', version], old => {
     if (!old) return old;
     return { ...old, items: [notification, ...old.items.filter(item => item.id !== notification.id)] };
@@ -39,9 +40,26 @@ export function addNotificationToCache(queryClient, version, notification) {
   if (notification.isRead === false) {
     queryClient.setQueryData(['unreadCount', version], old => (Number.isSafeInteger(old) ? old + 1 : old));
   }
+  // Type 1 also covers reconnection; type 9 covers removal by either role or Admin.
+  if ((role === 'Doctor' && notification.type === 1) || notification.type === 9) {
+    return refreshConnectionQueries(queryClient, version, role);
+  }
 }
 
-// Connects to the notifications hub while a patient or doctor is signed in.
+// Shared recovery for the existing chat and notification transports.
+export function refreshConnectionQueries(queryClient, version, role) {
+  if (!['Patient', 'Doctor'].includes(role)) return Promise.resolve();
+  const keys = [chatKeys.chats(version, role), ...(role === 'Doctor'
+    ? [['myPatients', version], ['doctorProfile', version]]
+    : [['availableDoctors', version]])];
+  return Promise.all(keys.map(async queryKey => {
+    // An in-flight response may predate the notification, including the first load.
+    await queryClient.cancelQueries({ queryKey });
+    return queryClient.invalidateQueries({ queryKey });
+  }));
+}
+
+// Reuses one notifications hub connection across the authenticated dashboard.
 export function useNotificationConnection(onNotification) {
   const queryClient = useQueryClient();
   const { session, version } = useAuth();
@@ -52,11 +70,17 @@ export function useNotificationConnection(onNotification) {
     return notificationService.acquire({
       onNotification: notification => {
         if (authSession.getSnapshot().version !== version) return;
-        addNotificationToCache(queryClient, version, notification);
+        addNotificationToCache(queryClient, version, notification, session.role);
         showNotification(notification);
       },
+      onReconnected: () => {
+        if (authSession.getSnapshot().version !== version) return;
+        refreshConnectionQueries(queryClient, version, session.role);
+        queryClient.invalidateQueries({ queryKey: ['notifications', version] });
+        queryClient.invalidateQueries({ queryKey: ['unreadCount', version] });
+      },
     });
-  }, [enabled, version, queryClient]);
+  }, [enabled, version, session?.role, queryClient]);
 }
 
 // Where a notification takes the user (by its type); null means stay on the page.

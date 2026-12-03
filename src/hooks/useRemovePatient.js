@@ -25,6 +25,7 @@ export default function useRemovePatient() {
       if (authSession.getSnapshot().version === context.version) {
         return Promise.all([
           queryClient.invalidateQueries({ queryKey: ['myPatients', context.version] }),
+          queryClient.invalidateQueries({ queryKey: ['doctorProfile', context.version] }),
           queryClient.invalidateQueries({ queryKey: chatKeys.chats(context.version, 'Doctor') }),
         ]);
       }

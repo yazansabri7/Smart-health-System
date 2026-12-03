@@ -30,7 +30,7 @@ export default function ChatConversation({ chat, title, role = 'Patient', status
   const scrollArea = useRef(null);
   const followLatest = useRef(true);
   const connected = status === 'Connected';
-  const closed = chat.isActive === false;
+  const closed = chat.isActive !== true;
   const pending = send.isPending || isSubmitting;
 
   // A full first page means there may be older messages.
@@ -82,7 +82,7 @@ export default function ChatConversation({ chat, title, role = 'Patient', status
     <Stack sx={{ minWidth: 0, minHeight: 0, height: '100%' }}>
       <Stack direction="row" spacing={1.5} alignItems="center" sx={{ px: 2, py: 1.5, borderBottom: 1, borderColor: 'divider', flexShrink: 0 }}>
         <IconButton aria-label="Back to conversations" onClick={onBack} sx={{ display: { md: 'none' } }}><MaterialIcon name="arrow_back" /></IconButton>
-        <Avatar sx={{ bgcolor: 'action.selected', color: 'primary.main' }}>{title.charAt(0).toUpperCase()}</Avatar>
+        <Avatar src={chat.otherPartyProfilePicture?.trim() || undefined} sx={{ bgcolor: 'action.selected', color: 'primary.main' }}>{title.charAt(0).toUpperCase()}</Avatar>
         <Box sx={{ minWidth: 0 }}><Typography component="h3" variant="h6" noWrap>{title}</Typography>
           <Typography variant="caption" color="text.secondary">{role === 'Doctor' ? 'Patient conversation' : 'Doctor conversation'}</Typography></Box>
         {closed && <Chip size="small" variant="outlined" label="Conversation closed" />}

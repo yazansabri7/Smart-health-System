@@ -16,6 +16,16 @@ import MaterialIcon from '../layout/MaterialIcon';
 import NotificationBell from './NotificationBell.jsx';
 import useDoctorProfile from '../../hooks/useDoctorProfile.js';
 import usePatientProfile from '../../hooks/usePatientProfile.js';
+import useAdminProfile from '../../hooks/useAdminProfile.js';
+
+function AdminAvatar({ displayName }) {
+  const { data: profile } = useAdminProfile();
+  return (
+    <Avatar src={profile?.profilePicture || undefined} sx={{ width: 34, height: 34, bgcolor: 'primary.main', fontSize: 14 }}>
+      {displayName.charAt(0).toUpperCase()}
+    </Avatar>
+  );
+}
 
 function PatientAvatar({ displayName }) {
   const { data: profile } = usePatientProfile();
@@ -120,7 +130,7 @@ export default function Navbar({
             onClick={openProfileMenu}
             sx={{ p: 0.5 }}
           >
-            {role === 'Doctor' ? <DoctorAvatar displayName={displayName} /> : role === 'Patient' ? <PatientAvatar displayName={displayName} /> : <Avatar src={user?.avatarUrl} sx={{ width: 34, height: 34, bgcolor: 'primary.main', fontSize: 14 }}>
+            {role === 'Doctor' ? <DoctorAvatar displayName={displayName} /> : role === 'Patient' ? <PatientAvatar displayName={displayName} /> : role === 'Admin' ? <AdminAvatar displayName={displayName} /> : <Avatar src={user?.avatarUrl} sx={{ width: 34, height: 34, bgcolor: 'primary.main', fontSize: 14 }}>
               {displayName.charAt(0).toUpperCase()}
             </Avatar>}
           </IconButton>

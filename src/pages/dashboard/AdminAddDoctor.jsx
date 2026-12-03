@@ -1,5 +1,6 @@
+import TemporaryAlert from '../../components/layout/TemporaryAlert.jsx';
 import { useState } from 'react';
-import { Alert, Box, Button, CircularProgress, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Box, Button, CircularProgress, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 import { Controller, useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { Link, useNavigate } from 'react-router-dom';
@@ -63,14 +64,14 @@ function AdminAddDoctorContent() {
         sx={{ p: { xs: 2, sm: 4 }, borderRadius: 3, maxWidth: 800 }}>
         <Stack spacing={3}>
           {serverError && (
-            <Alert severity="error">
+            <TemporaryAlert key={request.submittedAt} onClose={() => setServerError(null)} severity="error">
               {serverError.message}
               {serverError.details.length > 0 && (
                 <Box component="ul" sx={{ m: 0, pl: 2 }}>
                   {serverError.details.map(detail => <li key={detail}>{detail}</li>)}
                 </Box>
               )}
-            </Alert>
+            </TemporaryAlert>
           )}
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, gap: 2 }}>
             <TextField {...register('fullName')} label="Full name" required disabled={pending} error={!!errors.fullName} helperText={errors.fullName?.message} sx={fieldSx} />

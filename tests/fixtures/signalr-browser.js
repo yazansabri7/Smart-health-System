@@ -10,6 +10,7 @@ const controls = {
   receiptBeforeAck: false, serverMessages: [],
   emit(message) { connections.filter(connection => connection.state === 'Connected').forEach(connection => connection.receive?.(message)); },
   receipt(data) { connections.filter(connection => connection.state === 'Connected').forEach(connection => connection.read?.(data)); },
+  notify(data) { connections.filter(connection => connection.state === 'Connected').forEach(connection => connection.notification?.(data)); },
   disconnect() {
     connections.filter(connection => connection.state === 'Connected').forEach(connection => {
       connection.state = 'Reconnecting'; connection.reconnecting?.();
@@ -36,10 +37,12 @@ export class HubConnectionBuilder {
       on(event, callback) {
         if (event === 'ReceiveMessage') this.receive = callback;
         if (event === 'MessagesRead') this.read = callback;
+        if (event === 'ReceiveNotification') this.notification = callback;
       },
       off(event, callback) {
         if (event === 'ReceiveMessage' && this.receive === callback) this.receive = undefined;
         if (event === 'MessagesRead' && this.read === callback) this.read = undefined;
+        if (event === 'ReceiveNotification' && this.notification === callback) this.notification = undefined;
       },
       onreconnecting(callback) { this.reconnecting = callback; },
       onreconnected(callback) { this.reconnected = callback; },

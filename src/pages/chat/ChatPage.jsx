@@ -1,9 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { Alert, Avatar, Badge, Box, Button, Chip, Skeleton, List, ListItemButton, Paper, Stack, Typography } from '@mui/material';
 import { useLocation } from 'react-router-dom';
 import useAuth from '../../auth/useAuth.js';
 import useChats from '../../hooks/useChats.js';
-import useChatConnection from '../../hooks/useChatConnection.js';
 import { chatService } from '../../services/signalrService.js';
 import ChatConversation from './ChatConversation.jsx';
 import { getChatUserId } from '../../auth/jwt.js';
@@ -22,11 +21,12 @@ function formatChatTime(value) {
 
 function ChatWorkspace({ currentUserId, role }) {
   const chats = useChats(role);
-  const status = useChatConnection(role);
+  // DashboardLayout owns the subscription; this page only observes its status.
+  const status = useSyncExternalStore(chatService.subscribe, chatService.getSnapshot, chatService.getSnapshot);
   const location = useLocation();
   // The My Doctors page can open a specific chat by sending its id.
   const [selectedId, setSelectedId] = useState(location.state?.chatId ?? null);
-  const availableChats = (chats.data || []).filter(chat => Number.isSafeInteger(chat.id) && chat.id > 0);
+  const availableChats = (chats.data || []).filter(chat => Number.isSafeInteger(chat?.id) && chat.id > 0);
   const selectedChat = availableChats.find(chat => chat.id === selectedId);
   const conversationTitle = chat => {
     const fullName = typeof chat.fullName === 'string' ? chat.fullName.trim() : '';
@@ -78,7 +78,7 @@ function ChatWorkspace({ currentUserId, role }) {
                       {chat.unreadMessagesCount > 0 && <Badge badgeContent={chat.unreadMessagesCount} color="primary" aria-label={`${chat.unreadMessagesCount} unread messages`}
                         sx={{ flexShrink: 0, mr: 1.5, '& .MuiBadge-badge': { position: 'static', transform: 'none' } }} />}
                     </Stack>
-                    {chat.isActive === false && <Chip size="small" variant="outlined" label="Conversation closed" sx={{ mt: 0.5 }} />}
+                    {chat.isActive !== true && <Chip size="small" variant="outlined" label="Conversation closed" sx={{ mt: 0.5 }} />}
                   </Box>
                 </ListItemButton>
               ))}
