@@ -1,6 +1,6 @@
 import TemporaryAlert from '../../components/layout/TemporaryAlert.jsx';
 import { useRef, useState } from 'react';
-import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Stack, Switch, TextField } from '@mui/material';
+import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Stack, Switch, TextField, useMediaQuery } from '@mui/material';
 import { Controller, useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { editDoctorSchema } from '../../validations/authSchemas.js';
@@ -8,6 +8,7 @@ import useUpdateAdminDoctor from '../../hooks/useUpdateAdminDoctor.js';
 import { specializations } from './specializations.js';
 
 export default function AdminEditDoctorDialog({ user, onClose, onUpdated }) {
+  const fullScreen = useMediaQuery(theme => theme.breakpoints.down('sm'));
   const request = useUpdateAdminDoctor();
   const saving = useRef(false);
   const [error, setError] = useState('');
@@ -40,7 +41,7 @@ export default function AdminEditDoctorDialog({ user, onClose, onUpdated }) {
   }
 
   return (
-    <Dialog open onClose={handleClose} fullWidth maxWidth="sm" aria-labelledby="edit-admin-doctor-title" slotProps={{ paper: { sx: { borderRadius: 4 } } }}>
+    <Dialog open fullScreen={fullScreen} onClose={handleClose} fullWidth maxWidth="sm" aria-labelledby="edit-admin-doctor-title" slotProps={{ paper: { sx: { borderRadius: 4 } } }}>
       <Box component="form" noValidate onSubmit={event => handleSubmit(handleSave)(event)} aria-busy={pending}>
         <DialogTitle id="edit-admin-doctor-title">Edit doctor</DialogTitle>
         <DialogContent>

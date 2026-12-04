@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Box, Button, Chip, Collapse, Divider, LinearProgress, Paper, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, Collapse, Divider, Grow, LinearProgress, Paper, Stack, Typography } from '@mui/material';
 import MaterialIcon from '../../components/layout/MaterialIcon';
 import { formatAnalysisDate } from '../../services/analysisFormat.js';
 
@@ -12,11 +12,12 @@ function formatWords(value) {
 }
 
 export function RiskChip({ riskLevel }) {
-  return <Chip size="small" color={riskColors[riskLevel] || 'default'} label={`${riskLevel || 'Unknown'} risk`} sx={{ fontWeight: 700 }} />;
+  return <Chip size="small" color={riskColors[riskLevel] || 'default'} label={`${riskLevel || 'Unknown'} risk`}
+    sx={{ fontWeight: 700, ...(riskLevel === 'High' && { animation: 'riskPulse 2s ease-in-out infinite', '@media (prefers-reduced-motion: reduce)': { animation: 'none' } }) }} />;
 }
 
 // A friendly waiting state; the analysis can take up to 30 seconds.
-export function AnalyzingIndicator({ text = 'Analyzing your readings...' }) {
+export function AnalyzingIndicator({ text = 'Analyzing your readings…' }) {
   return (
     <Paper variant="outlined" role="status" aria-live="polite" sx={{ p: 3, borderRadius: 3, textAlign: 'center' }}>
       <Box sx={{ display: 'inline-flex', color: 'primary.main', mb: 1,
@@ -42,6 +43,8 @@ export default function AnalysisCard({ analysis, actions }) {
   const warningSigns = analysis.warningSigns || [];
 
   return (
+    // The card grows in when a new analysis is shown.
+    <Grow in appear key={analysis.id} timeout={350} style={{ transformOrigin: '0 0 0' }}>
     <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 }, borderRadius: 3, minWidth: 0 }}>
       <Stack spacing={2}>
         <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
@@ -126,5 +129,6 @@ export default function AnalysisCard({ analysis, actions }) {
         </Typography>
       </Stack>
     </Paper>
+    </Grow>
   );
 }

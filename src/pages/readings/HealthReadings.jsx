@@ -47,7 +47,10 @@ export default function HealthReadings() {
       <Typography color="text.secondary" sx={{ mb: 3 }}>
         Record your blood pressure, blood glucose, or both.
       </Typography>
-      <Paper variant="outlined" sx={{ p: { xs: 3, md: 4 }, borderRadius: 3, maxWidth: 760 }}>
+      {/* From lg up: the form (sticky) on the left and the history on the right. */}
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(360px, 5fr) minmax(0, 7fr)' }, gap: 3, alignItems: 'start' }}>
+      <Stack spacing={3} sx={{ minWidth: 0, position: { lg: 'sticky' }, top: { lg: 96 }, maxHeight: { lg: 'calc(100dvh - 112px)' }, overflowY: { lg: 'auto' } }}>
+      <Paper variant="outlined" sx={{ p: { xs: 3, md: 4 }, borderRadius: 3 }}>
         <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 3 }}>
           <Box sx={{ display: 'inline-flex', p: 1.5, borderRadius: 3, bgcolor: 'action.selected', color: 'primary.main' }}>
             <MaterialIcon name="monitor_heart" />
@@ -99,7 +102,21 @@ export default function HealthReadings() {
           </Button>
         </Stack>
       </Paper>
+      <Paper variant="outlined" sx={{ p: 3, borderRadius: 3 }}>
+        <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 2 }}>
+          <Box sx={{ display: 'inline-flex', p: 1, borderRadius: 3, bgcolor: 'action.selected', color: 'primary.main' }}>
+            <MaterialIcon name="info" />
+          </Box>
+          <Typography component="h3" variant="h6">Normal ranges</Typography>
+        </Stack>
+        <Stack spacing={1}>
+          <Typography variant="body2"><strong>Blood pressure:</strong> normal is below 120/80 mmHg.</Typography>
+          <Typography variant="body2"><strong>Blood glucose:</strong> normal is 70–140 mg/dL (fasting 70–99 mg/dL).</Typography>
+        </Stack>
+      </Paper>
+      </Stack>
       <ReadingHistory key={version} query={readings} />
+      </Box>
     </Box>
   );
 }

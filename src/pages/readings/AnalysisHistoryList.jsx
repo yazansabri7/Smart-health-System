@@ -3,11 +3,12 @@ import { RiskChip } from './AnalysisCard.jsx';
 import { formatAnalysisDate } from '../../services/analysisFormat.js';
 
 // A list of analyses (date, risk chip, summary). Clicking one calls onSelect with it.
-export default function AnalysisHistoryList({ items, selectedId, onSelect }) {
+// columns is the grid-template-columns value (one column by default).
+export default function AnalysisHistoryList({ items, selectedId, onSelect, columns = 'minmax(0, 1fr)' }) {
   return (
-    <Stack spacing={1.5}>
-      {items.map(item => (
-        <Paper key={item.id} component="button" type="button" variant="outlined" aria-pressed={item.id === selectedId} onClick={() => onSelect(item)}
+    <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: columns }}>
+      {items.map((item, index) => (
+        <Paper key={item.id} component="button" type="button" variant="outlined" className="stagger-item" style={{ '--stagger-index': index }} aria-pressed={item.id === selectedId} onClick={() => onSelect(item)}
           sx={{ p: 2, borderRadius: 3, textAlign: 'left', font: 'inherit', color: 'inherit', cursor: 'pointer', width: '100%',
             borderColor: item.id === selectedId ? 'primary.main' : undefined, borderWidth: item.id === selectedId ? 2 : undefined,
             transition: 'transform 180ms, box-shadow 180ms, border-color 180ms',
@@ -22,6 +23,6 @@ export default function AnalysisHistoryList({ items, selectedId, onSelect }) {
           </Box>
         </Paper>
       ))}
-    </Stack>
+    </Box>
   );
 }

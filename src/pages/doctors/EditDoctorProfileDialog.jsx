@@ -1,12 +1,13 @@
 import TemporaryAlert from '../../components/layout/TemporaryAlert.jsx';
 import { useRef } from 'react';
-import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField } from '@mui/material';
+import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, useMediaQuery } from '@mui/material';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { doctorProfileSchema } from '../../validations/doctorProfileSchema.js';
 import useUpdateDoctorProfile from '../../hooks/useUpdateDoctorProfile.js';
 
 export default function EditDoctorProfileDialog({ profile, onClose, onUpdated }) {
+  const fullScreen = useMediaQuery(theme => theme.breakpoints.down('sm'));
   const request = useUpdateDoctorProfile();
   const saving = useRef(false);
   const { register, handleSubmit, formState: { errors, dirtyFields, isDirty, isSubmitting } } = useForm({
@@ -42,7 +43,7 @@ export default function EditDoctorProfileDialog({ profile, onClose, onUpdated })
   }
 
   return (
-    <Dialog open onClose={handleClose} disableEscapeKeyDown={pending} fullWidth maxWidth="sm"
+    <Dialog open fullScreen={fullScreen} onClose={handleClose} disableEscapeKeyDown={pending} fullWidth maxWidth="sm"
       aria-labelledby="edit-doctor-profile-title" slotProps={{ paper: { sx: { borderRadius: 4 } } }}>
       <Box component="form" noValidate onSubmit={event => handleSubmit(handleSave)(event)} aria-busy={pending}>
         <DialogTitle id="edit-doctor-profile-title">Edit Profile</DialogTitle>

@@ -101,8 +101,8 @@ function AdminUsersContent() {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {items.map(user => (
-                    <TableRow key={user.userId} hover tabIndex={0} onClick={() => setSelectedUserId(user.userId)}
+                  {items.map((user, index) => (
+                    <TableRow key={user.userId} hover tabIndex={0} className="stagger-item" style={{ '--stagger-index': index }} onClick={() => setSelectedUserId(user.userId)}
                       onKeyDown={event => { if (event.key === 'Enter') setSelectedUserId(user.userId); }} sx={{ cursor: 'pointer' }}>
                       <TableCell>
                         <Stack direction="row" spacing={1.5} alignItems="center">
@@ -124,8 +124,8 @@ function AdminUsersContent() {
 
             {/* Cards on small screens */}
             <Stack spacing={2} sx={{ display: { xs: 'flex', md: 'none' } }}>
-              {items.map(user => (
-                <Paper key={user.userId} variant="outlined" component="button" type="button" onClick={() => setSelectedUserId(user.userId)}
+              {items.map((user, index) => (
+                <Paper key={user.userId} variant="outlined" component="button" type="button" className="stagger-item" style={{ '--stagger-index': index }} onClick={() => setSelectedUserId(user.userId)}
                   sx={{ p: 2, borderRadius: 3, textAlign: 'left', font: 'inherit', color: 'inherit', cursor: 'pointer', width: '100%' }}>
                   <Stack direction="row" spacing={1.5} alignItems="center">
                     <UserAvatar user={user} />

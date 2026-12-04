@@ -1,6 +1,6 @@
 import { FEEDBACK_DURATION } from '../../components/layout/TemporaryAlert.jsx';
 import { useState } from 'react';
-import { Alert, Box, Button, CircularProgress, Divider, Paper, Snackbar, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, Paper, Skeleton, Snackbar, Stack, Typography } from '@mui/material';
 import EditReadingDialog from './EditReadingDialog.jsx';
 import DeleteReadingDialog from './DeleteReadingDialog.jsx';
 import MaterialIcon from '../../components/layout/MaterialIcon.jsx';
@@ -31,12 +31,12 @@ export default function ReadingHistory({ query, readOnly = false, title = 'Readi
 
   return (
     <Paper component="section" aria-labelledby="reading-history-title" variant="outlined"
-      sx={{ mt: 3, p: { xs: 3, md: 4 }, borderRadius: 3, maxWidth: 760 }}>
+      sx={{ p: { xs: 3, md: 4 }, borderRadius: 3, minWidth: 0 }}>
       <Typography id="reading-history-title" component="h3" variant="h6" sx={{ mb: 3 }}>{title}</Typography>
       {query.isPending ? (
-        <Stack direction="row" spacing={1.5} alignItems="center" role="status">
-          <CircularProgress size={20} aria-label="Loading readings" />
+        <Stack spacing={2.5} role="status" aria-label="Loading readings">
           <Typography color="text.secondary">Loading your readings...</Typography>
+          {[1, 2, 3].map(row => <Box key={row}><Skeleton width="45%" /><Skeleton width="30%" /></Box>)}
         </Stack>
       ) : query.isError ? (
         <Alert severity="error" action={
@@ -50,9 +50,10 @@ export default function ReadingHistory({ query, readOnly = false, title = 'Readi
           {query.data.length === 0 ? (
             <Typography color="text.secondary">{emptyText}</Typography>
           ) : (
-            <Stack component="ul" spacing={2.5} divider={<Divider component="li" role="presentation" />}
-              sx={{ listStyle: 'none', p: 0, m: 0 }}>
-              {query.data.map(reading => {
+            /* One column (with dividers) up to lg, cards in a grid from xl. */
+            <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gap: 2.5,
+              gridTemplateColumns: { xs: 'minmax(0, 1fr)', xl: 'repeat(auto-fill, minmax(280px, 1fr))' } }}>
+              {query.data.map((reading, index) => {
                 const systolic = reading.bloodPressure?.systolic;
                 const diastolic = reading.bloodPressure?.diastolic;
                 const glucoseLevel = reading.glucoseReading?.glucoseLevel;
@@ -64,34 +65,36 @@ export default function ReadingHistory({ query, readOnly = false, title = 'Readi
                 else if (hasGlucose) type = 'Blood Glucose';
 
                 return (
-                  <Box component="li" key={reading.id} sx={{
-                    display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'minmax(0, 1fr) minmax(0, 1fr)' }, gap: 1,
+                  <Box component="li" key={reading.id} className="stagger-item" style={{ '--stagger-index': index }} sx={{
+                    display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'minmax(0, 1fr) minmax(0, 1fr)', xl: '1fr' }, gap: 1, minWidth: 0,
+                    borderStyle: 'solid', borderColor: 'divider', borderWidth: { xs: '0 0 1px', xl: '1px' }, pb: { xs: 2.5, xl: 2 }, p: { xl: 2 }, borderRadius: { xl: 3 },
+                    '&:last-of-type': { borderWidth: { xs: 0, xl: '1px' }, pb: { xs: 0, xl: 2 } },
                   }}>
                     <Box>
                       <Typography fontWeight={700}>{type}</Typography>
                       <Typography variant="body2" color="text.secondary">{formatDate(reading.timestamp)}</Typography>
                     </Box>
-                    <Stack spacing={0.5} sx={{ textAlign: { xs: 'left', sm: 'right' } }}>
+                    <Stack spacing={0.5} sx={{ textAlign: { xs: 'left', sm: 'right', xl: 'left' } }}>
                       {hasPressure && <Typography>{systolic ?? '—'} / {diastolic ?? '—'} mmHg</Typography>}
                       {hasGlucose && <Typography>{glucoseLevel} mg/dL</Typography>}
                       {!readOnly && <Button size="small" disabled={reading.id == null || (!hasPressure && !hasGlucose)}
                         onClick={() => { setUpdateSuccess(false); setSelectedReading(reading); }}
                         aria-label={`Edit ${type.toLowerCase()} reading from ${formatDate(reading.timestamp)}`}
-                        sx={{ alignSelf: { xs: 'flex-start', sm: 'flex-end' }, borderRadius: 3 }}>
+                        sx={{ alignSelf: { xs: 'flex-start', sm: 'flex-end', xl: 'flex-start' }, borderRadius: 3 }}>
                         Edit
                       </Button>}
                       {!readOnly && <Button size="small" color="error" disabled={!Number.isSafeInteger(reading.id) || reading.id <= 0}
                         startIcon={<MaterialIcon name="delete_outline" sx={{ fontSize: 18 }} />}
                         onClick={() => { setDeleteSuccess(false); setReadingToDelete(reading.id); }}
                         aria-label={`Delete ${type.toLowerCase()} reading from ${formatDate(reading.timestamp)}`}
-                        sx={{ alignSelf: { xs: 'flex-start', sm: 'flex-end' }, borderRadius: 3 }}>
+                        sx={{ alignSelf: { xs: 'flex-start', sm: 'flex-end', xl: 'flex-start' }, borderRadius: 3 }}>
                         Delete
                       </Button>}
                     </Stack>
                   </Box>
                 );
               })}
-            </Stack>
+            </Box>
           )}
           {query.hasNextPage && (
             <Button onClick={() => query.fetchNextPage({ cancelRefetch: false })} disabled={query.isFetching}

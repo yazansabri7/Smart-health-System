@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Avatar, Box, Button, Chip, Skeleton, Stack, Typography, useTheme } from '@mui/material';
+import { Alert, Avatar, Box, Button, Chip, Skeleton, Stack, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { ChartsReferenceLine, LineChart, PieChart, useDrawingArea, useYScale } from '@mui/x-charts';
 import { Link } from 'react-router-dom';
 import MaterialIcon from '../../components/layout/MaterialIcon';
@@ -70,6 +70,7 @@ function EmptyReadings({ text }) {
 
 export default function PatientDashboard() {
   const theme = useTheme();
+  const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
   // Read the clock once, so the page does not change while it is open.
   const [now] = useState(() => Date.now());
   const profile = usePatientProfile();
@@ -145,7 +146,7 @@ export default function PatientDashboard() {
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'repeat(2, minmax(0, 1fr))' }, gap: 2, mb: 3 }}>
         <DashboardCard index={6} title="Blood pressure (last 30 days)" {...readingsState}
           isEmpty={pressurePoints.length === 0} empty={<EmptyReadings text={emptyText} />}>
-          <LineChart height={280}
+          <LineChart height={280} skipAnimation={reduced}
             series={[
               { data: pressurePoints.map(reading => reading.bloodPressure.systolic), label: 'Systolic', color: theme.palette.error.main },
               { data: pressurePoints.map(reading => reading.bloodPressure.diastolic), label: 'Diastolic', color: theme.palette.primary.main },
@@ -161,7 +162,7 @@ export default function PatientDashboard() {
 
         <DashboardCard index={7} title="Blood glucose (last 30 days)" {...readingsState}
           isEmpty={glucosePoints.length === 0} empty={<EmptyReadings text={emptyText} />}>
-          <LineChart height={280} hideLegend
+          <LineChart height={280} hideLegend skipAnimation={reduced}
             series={[{ data: glucosePoints.map(reading => reading.glucoseReading.glucoseLevel), label: 'Glucose (mg/dL)', area: true, color: theme.palette.primary.main }]}
             xAxis={[{ scaleType: 'time', data: glucosePoints.map(reading => parseBackendTimestamp(reading.timestamp)), valueFormatter: date => shortDateFormatter.format(date) }]}
             yAxis={[{ min: 0, max: highestGlucose }]}>
@@ -177,7 +178,7 @@ export default function PatientDashboard() {
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))', xl: 'repeat(3, minmax(0, 1fr))' }, gap: 2 }}>
         <DashboardCard index={8} title="Blood pressure status" {...readingsState}
           isEmpty={pressureStatuses.length === 0} empty={<EmptyReadings text={emptyText} />}>
-          <PieChart height={260} series={[{ data: pressureStatuses, innerRadius: 55, outerRadius: 100, paddingAngle: 2, cornerRadius: 4 }]} />
+          <PieChart height={260} skipAnimation={reduced} series={[{ data: pressureStatuses, innerRadius: 55, outerRadius: 100, paddingAngle: 2, cornerRadius: 4 }]} />
         </DashboardCard>
 
         <DashboardCard index={9} title="Latest readings" {...readingsState} skeleton="list"

@@ -1,5 +1,5 @@
 import TemporaryAlert from '../../components/layout/TemporaryAlert.jsx';
-import { Alert, Box, Button, Chip, CircularProgress, LinearProgress, Paper, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, CircularProgress, LinearProgress, Paper, Skeleton, Stack, Typography } from '@mui/material';
 import ProfilePictureControls from './ProfilePictureControls.jsx';
 import useDoctorProfile from '../../hooks/useDoctorProfile.js';
 import useDownloadCertificate from '../../hooks/useDownloadCertificate.js';
@@ -32,7 +32,7 @@ function DoctorProfileContent() {
     <Box>
       <Typography variant="overline" color="text.secondary">Doctor workspace</Typography>
       <Typography component="h2" variant="h4" sx={{ fontWeight: 750, mt: 0.5, mb: 3 }}>Profile</Typography>
-      {isPending ? <CircularProgress size={24} aria-label="Loading doctor profile" /> : isError ? (
+      {isPending ? <Stack spacing={3} role="status" aria-label="Loading doctor profile"><Skeleton variant="rounded" height={130} /><Skeleton variant="rounded" height={220} /></Stack> : isError ? (
         <Alert severity="error" action={<Button color="inherit" disabled={isFetching} onClick={() => refetch()}>Try again</Button>}>
           Unable to load your profile. Please try again.
         </Alert>

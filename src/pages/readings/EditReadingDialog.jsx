@@ -1,11 +1,12 @@
 import TemporaryAlert from '../../components/layout/TemporaryAlert.jsx';
-import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField } from '@mui/material';
+import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, useMediaQuery } from '@mui/material';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { readingSchema } from '../../validations/readingSchema.js';
 import useUpdateReading from '../../hooks/useUpdateReading.js';
 
 export default function EditReadingDialog({ reading, onClose, onUpdated }) {
+  const fullScreen = useMediaQuery(theme => theme.breakpoints.down('sm'));
   const hasPressure = reading.bloodPressure != null;
   const hasGlucose = reading.glucoseReading != null;
   let readingType = 'pressure';
@@ -39,7 +40,7 @@ export default function EditReadingDialog({ reading, onClose, onUpdated }) {
   }
 
   return (
-    <Dialog open onClose={handleClose} disableEscapeKeyDown={pending} fullWidth maxWidth="sm"
+    <Dialog open fullScreen={fullScreen} onClose={handleClose} disableEscapeKeyDown={pending} fullWidth maxWidth="sm"
       aria-labelledby="edit-reading-title" slotProps={{ paper: { sx: { borderRadius: 4 } } }}>
       <Box component="form" noValidate onSubmit={handleSubmit(handleUpdate)} aria-busy={pending}>
         <DialogTitle id="edit-reading-title">Edit reading</DialogTitle>

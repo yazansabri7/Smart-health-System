@@ -91,6 +91,15 @@ export default function DashboardLayout({ role, navigation }) {
 
   return (
     <ThemeProvider theme={theme}>
+      {/* The browser needs color-scheme to draw dark scrollbars and form controls; this layout has its own light/dark theme. */}
+      <GlobalStyles styles={theme => ({
+        html: { colorScheme: theme.palette.mode, scrollbarWidth: 'thin', scrollbarColor: `${theme.palette.divider} transparent` },
+        '*': { scrollbarWidth: 'thin', scrollbarColor: `${theme.palette.divider} transparent` },
+        '*::-webkit-scrollbar': { width: 8, height: 8 },
+        '*::-webkit-scrollbar-track': { background: 'transparent' },
+        '*::-webkit-scrollbar-thumb': { backgroundColor: theme.palette.divider, borderRadius: 8 },
+        '*::-webkit-scrollbar-thumb:hover': { backgroundColor: theme.palette.action.disabled },
+      })} />
       <GlobalStyles styles={{
         body: { margin: 0 },
         '.material-symbols-outlined': {
@@ -165,7 +174,10 @@ export default function DashboardLayout({ role, navigation }) {
             mx: 'auto',
             overflowWrap: 'anywhere',
           }}>
-            <Suspense fallback={<PageLoader />}><Outlet /></Suspense>
+            {/* The key replays a short fade and slide-up when the page changes. */}
+            <Box key={location.pathname} sx={{ animation: 'fadeInUp 300ms cubic-bezier(0, 0, 0.2, 1) backwards' }}>
+              <Suspense fallback={<PageLoader />}><Outlet /></Suspense>
+            </Box>
           </Box>
         </Box>
         <Snackbar key={toast ? `${toast.id}-${toast.createdAt}` : 'none'} open={toast !== null} autoHideDuration={FEEDBACK_DURATION} onClose={() => setToast(null)}>

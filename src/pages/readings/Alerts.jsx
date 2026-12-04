@@ -32,9 +32,8 @@ export default function Alerts() {
           <Typography color="text.secondary">No alerts. Your recent analyses show low risk. 🎉</Typography>
         </Stack>
       ) : (
-        <Box sx={{ maxWidth: 760 }}>
-          <AnalysisHistoryList items={alerts} selectedId={selected?.id} onSelect={setSelected} />
-        </Box>
+        <AnalysisHistoryList items={alerts} selectedId={selected?.id} onSelect={setSelected}
+          columns={{ xs: 'minmax(0, 1fr)', lg: 'repeat(2, minmax(0, 1fr))' }} />
       )}
 
       <Dialog open={selected !== null} onClose={() => setSelected(null)} fullWidth maxWidth="sm"

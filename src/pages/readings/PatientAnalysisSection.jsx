@@ -27,15 +27,15 @@ export default function PatientAnalysisSection({ patientId }) {
   }
 
   return (
-    <Paper component="section" aria-labelledby="patient-analysis-title" variant="outlined" sx={{ p: { xs: 3, md: 4 }, borderRadius: 3, maxWidth: 760 }}>
+    <Paper component="section" aria-labelledby="patient-analysis-title" variant="outlined" sx={{ p: { xs: 3, md: 4 }, borderRadius: 3, minWidth: 0 }}>
       <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between" flexWrap="wrap" useFlexGap sx={{ mb: 3 }}>
         <Typography id="patient-analysis-title" component="h3" variant="h6">AI analysis</Typography>
-        <Button variant="contained" disabled={analyze.isPending} onClick={handleAnalyze} startIcon={<MaterialIcon name="psychology" />} sx={{ borderRadius: 3 }}>
-          {analyze.isPending ? 'Analyzing...' : 'Run new analysis'}
+        <Button variant="contained" disabled={analyze.isPending} onClick={handleAnalyze} startIcon={<MaterialIcon name="psychology" sx={analyze.isPending ? { animation: 'analyzePulse 1.2s ease-in-out infinite' } : undefined} />} sx={{ borderRadius: 3 }}>
+          {analyze.isPending ? 'Analyzing…' : 'Run new analysis'}
         </Button>
       </Stack>
       <Stack spacing={3}>
-        {analyze.isPending && <AnalyzingIndicator text="Analyzing the readings..." />}
+        {analyze.isPending && <AnalyzingIndicator text="Analyzing the readings…" />}
         {analyze.isError && <Alert severity="error">{getAnalysisError(analyze.error, 'Unable to analyze the patient. Please try again.')}</Alert>}
         {analyze.isSuccess && analyze.data?.message && (
           <TemporaryAlert key={analyze.submittedAt} severity={analyze.data.data?.isCached ? 'info' : 'success'}>{analyze.data.message}</TemporaryAlert>

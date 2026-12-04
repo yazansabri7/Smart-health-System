@@ -34,6 +34,7 @@ function DoctorApprovalsContent() {
   const [doctorToApprove, setDoctorToApprove] = useState(null);
   const [doctorToReject, setDoctorToReject] = useState(null);
   const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const fullScreen = useMediaQuery(theme => theme.breakpoints.down('sm'));
   const doctors = useAdminDoctors(status);
   const approve = useApproveDoctor();
   const reject = useRejectDoctor();
@@ -125,7 +126,7 @@ function DoctorApprovalsContent() {
               const name = doctor.fullName?.trim() || '';
               const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase();
               return (
-                <Grow in key={doctor.doctorId} timeout={reduced ? 0 : 500} style={{ transformOrigin: '0 0 0', transitionDelay: reduced ? '0ms' : `${index * 80}ms` }}>
+                <Grow in key={doctor.doctorId} timeout={reduced ? 0 : 500} style={{ transformOrigin: '0 0 0', transitionDelay: reduced ? '0ms' : `${Math.min(index, 6) * 60}ms` }}>
                   <Stack component={Paper} variant="outlined" spacing={2} sx={{ p: 3, borderRadius: 3, minWidth: 0 }}>
                     <Stack direction="row" spacing={2} alignItems="center">
                       <Avatar src={doctor.profilePicture || undefined} alt={name || 'Doctor'} sx={{ width: 56, height: 56, bgcolor: 'action.selected', color: 'primary.main' }}>
@@ -196,7 +197,7 @@ function DoctorApprovalsContent() {
         </DialogActions>
       </Dialog>
 
-      <Dialog open={doctorToReject !== null} onClose={closeDialogs} fullWidth maxWidth="sm"
+      <Dialog open={doctorToReject !== null} fullScreen={fullScreen} onClose={closeDialogs} fullWidth maxWidth="sm"
         aria-labelledby="reject-doctor-title" slotProps={{ paper: { sx: { borderRadius: 4 } } }}>
         <Box component="form" noValidate onSubmit={handleSubmit(handleReject)}>
           <DialogTitle id="reject-doctor-title">Reject doctor</DialogTitle>

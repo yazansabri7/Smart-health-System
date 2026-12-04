@@ -44,11 +44,11 @@ export default function MyPatients() {
           <Stack alignItems="center" sx={{ py: 4, color: 'primary.main' }}><CareIllustration sx={{ maxWidth: 240 }} /><Typography color="text.secondary">No patients connected yet.</Typography></Stack>
         ) : (
           <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: 2 }}>
-            {patients.map(patient => {
+            {patients.map((patient, index) => {
               const name = typeof patient.fullName === 'string' ? patient.fullName.trim() : '';
               const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase();
               return (
-                <Stack key={patient.patientId} component={Paper} variant="outlined" spacing={2} alignItems="flex-start"
+                <Stack key={patient.patientId} component={Paper} variant="outlined" spacing={2} alignItems="flex-start" className="stagger-item" style={{ '--stagger-index': index }}
                   sx={{ position: 'relative', p: 3, borderRadius: 3, transition: 'border-color 180ms, box-shadow 180ms',
                     '&:hover': { bgcolor: 'action.hover', borderColor: 'primary.main' } }}>
                   <Avatar src={patient.profilePicture || undefined} alt={name || 'Patient'}

@@ -1,6 +1,6 @@
 import TemporaryAlert from '../../components/layout/TemporaryAlert.jsx';
 import { useRef, useState } from 'react';
-import { Alert, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Paper, Skeleton, Stack, TextField, Typography, useMediaQuery } from '@mui/material';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import MaterialIcon from '../../components/layout/MaterialIcon';
@@ -64,6 +64,7 @@ function MedicationForm() {
 }
 
 function MedicationsContent({ version }) {
+  const fullScreen = useMediaQuery(theme => theme.breakpoints.down('sm'));
   const { data: medications = [], isPending, isError, error, refetch, isFetching } = useGetMedications();
   const deleteRequest = useDeleteMedication();
   const [selectedMedication, setSelectedMedication] = useState(null);
@@ -126,7 +127,9 @@ function MedicationsContent({ version }) {
       <Typography color="text.secondary" sx={{ mb: 3 }}>
         Enter the medication name, dosage, and frequency from your existing prescription or medication instructions.
       </Typography>
-      <Paper variant="outlined" sx={{ p: { xs: 3, md: 4 }, borderRadius: 3, maxWidth: 760 }}>
+      {/* From lg up: the form (sticky) on the left and the list on the right. */}
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(360px, 5fr) minmax(0, 7fr)' }, gap: 3, alignItems: 'start' }}>
+      <Paper variant="outlined" sx={{ p: { xs: 3, md: 4 }, borderRadius: 3, position: { lg: 'sticky' }, top: { lg: 96 } }}>
         <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 3 }}>
           <Box sx={{ display: 'inline-flex', p: 1.5, borderRadius: 3, bgcolor: 'action.selected', color: 'primary.main' }}>
             <MaterialIcon name="medication" />
@@ -135,12 +138,14 @@ function MedicationsContent({ version }) {
         </Stack>
         <MedicationForm key={version} />
       </Paper>
-      <Paper variant="outlined" sx={{ mt: 3, p: { xs: 3, md: 4 }, borderRadius: 3, maxWidth: 760 }}>
+      <Paper variant="outlined" sx={{ p: { xs: 3, md: 4 }, borderRadius: 3, minWidth: 0 }}>
         <Typography component="h3" variant="h6" sx={{ mb: 3 }}>My medications</Typography>
         {updateRequest.isSuccess && <TemporaryAlert key={updateRequest.submittedAt} severity="success" sx={{ mb: 3 }}>Your medication has been updated successfully.</TemporaryAlert>}
         {deleteRequest.isSuccess && <TemporaryAlert key={deleteRequest.submittedAt} severity="success" sx={{ mb: 3 }}>Your medication has been deleted successfully.</TemporaryAlert>}
         {isPending ? (
-          <CircularProgress size={24} aria-label="Loading medications" />
+          <Stack spacing={3} role="status" aria-label="Loading medications">
+            {[1, 2, 3].map(row => <Box key={row}><Skeleton width="40%" height={28} /><Skeleton width="60%" /><Skeleton width="50%" /></Box>)}
+          </Stack>
         ) : isError ? (
           <Alert severity="error" action={
             <Button color="inherit" disabled={isFetching} onClick={() => refetch()}>Try again</Button>
@@ -150,11 +155,11 @@ function MedicationsContent({ version }) {
         ) : medications.length === 0 ? (
           <Typography color="text.secondary">No medications added yet.</Typography>
         ) : (
-          <Stack spacing={3}>
-            {medications.map(medication => {
+          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', xl: 'repeat(2, minmax(0, 1fr))' } }}>
+            {medications.map((medication, index) => {
               const addedOn = formatMedicationCreatedAt(medication.createdAt);
               return (
-              <Box key={medication.id} sx={{ overflowWrap: 'anywhere' }}>
+              <Box key={medication.id} className="stagger-item" style={{ '--stagger-index': index }} sx={{ overflowWrap: 'anywhere', p: 2, border: 1, borderColor: 'divider', borderRadius: 3 }}>
                 <Typography component="h4" variant="subtitle1" sx={{ fontWeight: 600 }}>{medication.name}</Typography>
                 <Typography color="text.secondary">Dosage: {medication.dosage}</Typography>
                 <Typography color="text.secondary">Frequency: {medication.frequency}</Typography>
@@ -176,10 +181,11 @@ function MedicationsContent({ version }) {
               </Box>
               );
             })}
-          </Stack>
+          </Box>
         )}
       </Paper>
-      <Dialog open={editingMedication !== null} onClose={handleEditClose} disableEscapeKeyDown={savingPending}
+      </Box>
+      <Dialog open={editingMedication !== null} fullScreen={fullScreen} onClose={handleEditClose} disableEscapeKeyDown={savingPending}
         fullWidth maxWidth="sm" aria-labelledby="edit-medication-title"
         slotProps={{ paper: { sx: { borderRadius: 3 } } }}>
         <Box component="form" noValidate onSubmit={event => handleSubmit(handleUpdate)(event)} aria-busy={savingPending}>

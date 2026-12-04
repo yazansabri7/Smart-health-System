@@ -1,6 +1,6 @@
 import TemporaryAlert from '../../components/layout/TemporaryAlert.jsx';
 import { useState } from 'react';
-import { Alert, Avatar, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Paper, Stack, Typography } from '@mui/material';
+import { Alert, Avatar, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Paper, Skeleton, Stack, Typography } from '@mui/material';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import MaterialIcon from '../../components/layout/MaterialIcon';
 import usePatientDetails from '../../hooks/usePatientDetails.js';
@@ -57,7 +57,10 @@ export default function PatientDetails() {
       <Button component={Link} to="/doctor/patients" startIcon={<MaterialIcon name="arrow_back" />} sx={{ mb: 3 }}>Back to My Patients</Button>
       <Typography component="h2" variant="h4" sx={{ fontWeight: 750, mb: 3 }}>Patient Details</Typography>
       {!validId ? <Alert severity="error">Invalid patient ID.</Alert> : isPending ? (
-        <CircularProgress size={24} aria-label="Loading patient details" />
+        <Stack spacing={3} role="status" aria-label="Loading patient details">
+          <Skeleton variant="rounded" height={130} />
+          <Skeleton variant="rounded" height={220} />
+        </Stack>
       ) : isError ? (
         <Alert severity="error" action={status !== 404 && status !== 403 && status !== 401 && <Button color="inherit" disabled={isFetching} onClick={() => refetch()}>Try again</Button>}>
           {status === 404 ? 'Patient not found.' : status === 403 ? 'You do not have access to this patient.' : status === 401 ? 'Please sign in again.' : 'Unable to load patient details. Please try again.'}
@@ -101,13 +104,18 @@ export default function PatientDetails() {
               </Paper>
             ))}
           </Box>
+          {/* From lg up: readings and the AI analysis side by side. */}
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'repeat(2, minmax(0, 1fr))' }, gap: 3, alignItems: 'start' }}>
           <ReadingHistory query={readings} readOnly title="Readings" emptyText="No readings yet."
             errorText={loadErrorText(readings.error, 'Unable to load the readings. Please try again.')} />
           <PatientAnalysisSection patientId={patientId} />
-          <Paper component="section" aria-labelledby="patient-medications-title" variant="outlined" sx={{ p: { xs: 3, md: 4 }, borderRadius: 3, maxWidth: 760 }}>
+          </Box>
+          <Paper component="section" aria-labelledby="patient-medications-title" variant="outlined" sx={{ p: { xs: 3, md: 4 }, borderRadius: 3 }}>
             <Typography id="patient-medications-title" component="h3" variant="h6" sx={{ mb: 3 }}>Medications</Typography>
             {medications.isPending ? (
-              <CircularProgress size={24} aria-label="Loading medications" />
+              <Stack spacing={3} role="status" aria-label="Loading medications">
+                {[1, 2].map(row => <Box key={row}><Skeleton width="40%" height={28} /><Skeleton width="60%" /></Box>)}
+              </Stack>
             ) : medications.isError ? (
               <Alert severity="error" action={
                 <Button color="inherit" disabled={medications.isFetching} onClick={() => medications.refetch()}>Try again</Button>
@@ -118,10 +126,10 @@ export default function PatientDetails() {
               <Typography color="text.secondary">No medications yet.</Typography>
             ) : (
               <Stack spacing={3}>
-                {medications.data.map(medication => {
+                {medications.data.map((medication, index) => {
                   const addedOn = formatMedicationCreatedAt(medication.createdAt);
                   return (
-                  <Box key={medication.id} sx={{ overflowWrap: 'anywhere' }}>
+                  <Box key={medication.id} className="stagger-item" style={{ '--stagger-index': index }} sx={{ overflowWrap: 'anywhere' }}>
                     <Typography component="h4" variant="subtitle1" sx={{ fontWeight: 600 }}>{medication.name}</Typography>
                     <Typography color="text.secondary">Dosage: {medication.dosage}</Typography>
                     <Typography color="text.secondary">Frequency: {medication.frequency}</Typography>

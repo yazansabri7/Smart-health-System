@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Avatar, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Divider, IconButton, Paper, Skeleton, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Avatar, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Divider, IconButton, Paper, Skeleton, Stack, TextField, Typography, useMediaQuery } from '@mui/material';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import TemporaryAlert from '../../components/layout/TemporaryAlert.jsx';
@@ -40,6 +40,7 @@ const confirmTexts = {
 };
 
 export default function AdminUserDetails({ userId, onClose }) {
+  const fullScreen = useMediaQuery(theme => theme.breakpoints.down('sm'));
   const [dialog, setDialog] = useState(null);
   const [editing, setEditing] = useState(false);
   const [message, setMessage] = useState(null);
@@ -240,7 +241,7 @@ export default function AdminUserDetails({ userId, onClose }) {
         </DialogActions>
       </Dialog>
 
-      <Dialog open={dialog !== null && needsReason} onClose={closeDialog} fullWidth maxWidth="sm"
+      <Dialog open={dialog !== null && needsReason} fullScreen={fullScreen} onClose={closeDialog} fullWidth maxWidth="sm"
         aria-labelledby="user-reason-title" slotProps={{ paper: { sx: { borderRadius: 4 } } }}>
         <Box component="form" noValidate onSubmit={handleSubmit(values => runAction(values.reason))}>
           <DialogTitle id="user-reason-title">{dialog?.kind === 'block' ? 'Block user' : 'Delete user'}</DialogTitle>
