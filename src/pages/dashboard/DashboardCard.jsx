@@ -29,7 +29,7 @@ export default function DashboardCard({ title, action, isPending, isError, isFet
 
   // The lift on hover is on the Paper; Grow sets its own transform on the outer Box.
   return (
-    <Grow in timeout={reduced ? 0 : 500} style={{ transformOrigin: '0 0 0', transitionDelay: reduced ? '0ms' : `${index * 80}ms` }}>
+    <Grow in timeout={reduced ? 0 : 500} style={{ transformOrigin: '0 0 0', transitionDelay: reduced ? '0ms' : `${Math.min(index, 6) * 60}ms` }}>
       <Box sx={{ minWidth: 0, height: '100%' }}>
         <Paper component="section" variant="outlined" aria-label={title}
           sx={{ height: '100%', p: 3, borderRadius: 3, transition: 'transform 180ms, box-shadow 180ms, border-color 180ms',

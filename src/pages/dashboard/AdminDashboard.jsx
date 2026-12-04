@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Avatar, Box, Button, Skeleton, Stack, Typography, useTheme } from '@mui/material';
+import { Avatar, Box, Button, Skeleton, Stack, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { BarChart, PieChart } from '@mui/x-charts';
 import { Link } from 'react-router-dom';
 import MaterialIcon from '../../components/layout/MaterialIcon';
@@ -24,6 +24,7 @@ function getInitials(name) {
 
 export default function AdminDashboard() {
   const theme = useTheme();
+  const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
   // Read the clock once, so the page does not change while it is open.
   const [now] = useState(() => Date.now());
   const profile = useAdminProfile();
@@ -67,12 +68,12 @@ export default function AdminDashboard() {
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))', xl: 'repeat(3, minmax(0, 1fr))' }, gap: 2 }}>
         <DashboardCard index={7} title="Doctors by status" {...statsState} isEmpty={doctorStatuses.length === 0}
           empty={<Typography color="text.secondary">No doctors yet.</Typography>}>
-          <PieChart height={260} series={[{ data: doctorStatuses, innerRadius: 55, outerRadius: 100, paddingAngle: 2, cornerRadius: 4 }]} />
+          <PieChart height={260} skipAnimation={reduced} series={[{ data: doctorStatuses, innerRadius: 55, outerRadius: 100, paddingAngle: 2, cornerRadius: 4 }]} />
         </DashboardCard>
 
         <DashboardCard index={8} title="Users overview" {...statsState} isEmpty={overviewValues.every(value => !value)}
           empty={<Typography color="text.secondary">No users yet.</Typography>}>
-          <BarChart height={260} hideLegend
+          <BarChart height={260} hideLegend skipAnimation={reduced}
             xAxis={[{ scaleType: 'band', data: overviewLabels,
               colorMap: { type: 'ordinal', values: overviewLabels, colors: [theme.palette.primary.main, theme.palette.secondary.main, theme.palette.warning.main, theme.palette.error.main] } }]}
             yAxis={[{ tickMinStep: 1, min: 0 }]}

@@ -1,6 +1,6 @@
 import TemporaryAlert from '../../components/layout/TemporaryAlert.jsx';
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { Alert, Avatar, Box, Button, Chip, CircularProgress, IconButton, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Avatar, Box, Button, Chip, CircularProgress, IconButton, Skeleton, Stack, TextField, Typography } from '@mui/material';
 import { useForm, useWatch } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import useChatMessages, { useLoadOlderMessages } from '../../hooks/useChatMessages.js';
@@ -19,6 +19,9 @@ export default function ChatConversation({ chat, title, role = 'Patient', status
   const messages = useChatMessages(chat.id, role);
   const loadOlder = useLoadOlderMessages(chat.id, role);
   const [noOlderMessages, setNoOlderMessages] = useState(false);
+  // The newest message when the conversation first loaded. Only messages after it animate in.
+  const [firstLoadedId, setFirstLoadedId] = useState(undefined);
+  if (firstLoadedId === undefined && !messages.isPending && messages.data) setFirstLoadedId(messages.data.at(-1)?.id ?? null);
   const scrollBefore = useRef(null);
   const send = useSendChatMessage(role);
   const readError = useMarkChatRead(chat.id, role, status, currentUserId);
@@ -78,8 +81,12 @@ export default function ChatConversation({ chat, title, role = 'Patient', status
     }
   }
 
+  const visibleMessages = (messages.data || []).filter(message => message.chatId === chat.id);
+  const firstLoadedIndex = firstLoadedId === null ? -1 : visibleMessages.findIndex(message => message.id === firstLoadedId);
+
   return (
-    <Stack sx={{ minWidth: 0, minHeight: 0, height: '100%' }}>
+    // The header, alerts and composer never shrink; only the messages area scrolls.
+    <Stack sx={{ minWidth: 0, minHeight: 0, height: '100%', '& > :not([role="log"])': { flexShrink: 0 } }}>
       <Stack direction="row" spacing={1.5} alignItems="center" sx={{ px: 2, py: 1.5, borderBottom: 1, borderColor: 'divider', flexShrink: 0 }}>
         <IconButton aria-label="Back to conversations" onClick={onBack} sx={{ display: { md: 'none' } }}><MaterialIcon name="arrow_back" /></IconButton>
         <Avatar src={chat.otherPartyProfilePicture?.trim() || undefined} sx={{ bgcolor: 'action.selected', color: 'primary.main' }}>{title.charAt(0).toUpperCase()}</Avatar>
@@ -98,15 +105,21 @@ export default function ChatConversation({ chat, title, role = 'Patient', status
           followLatest.current = area.scrollHeight - area.scrollTop - area.clientHeight < 80;
           if (area.scrollTop < 40 && canLoadOlder) handleLoadOlder();
         }}
-        sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: { xs: 2, md: 3 }, bgcolor: 'background.default',
+        sx={{ flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden', p: { xs: 2, md: 3 }, bgcolor: 'background.default',
           backgroundImage: theme => `radial-gradient(${theme.palette.divider} 1px, transparent 1px)`, backgroundSize: '24px 24px' }}>
         {messages.isPending ? (
-          <Stack direction="row" spacing={1.5} alignItems="center" role="status">
-            <CircularProgress size={20} aria-label="Loading messages" />
+          <Stack spacing={1.5} role="status" aria-label="Loading messages">
             <Typography color="text.secondary">Loading messages...</Typography>
+            <Skeleton variant="rounded" width="55%" height={44} sx={{ borderRadius: 3 }} />
+            <Skeleton variant="rounded" width="40%" height={44} sx={{ borderRadius: 3, alignSelf: 'flex-end' }} />
+            <Skeleton variant="rounded" width="60%" height={44} sx={{ borderRadius: 3 }} />
           </Stack>
         ) : !messages.isError && messages.data?.length === 0 ? (
-          <Typography color="text.secondary">No messages yet.</Typography>
+          <Stack alignItems="center" justifyContent="center" spacing={1} sx={{ height: '100%', textAlign: 'center', color: 'text.secondary' }}>
+            <MaterialIcon name="chat_bubble_outline" sx={{ fontSize: 48, color: 'primary.main' }} />
+            <Typography color="text.secondary">No messages yet.</Typography>
+            <Typography variant="body2" color="text.secondary">Send a message to start the conversation.</Typography>
+          </Stack>
         ) : (
           <Stack>
             {canLoadOlder && <Button size="small" disabled={loadOlder.isPending} onClick={handleLoadOlder}
@@ -114,17 +127,19 @@ export default function ChatConversation({ chat, title, role = 'Patient', status
               sx={{ alignSelf: 'center', borderRadius: 3 }}>
               {loadOlder.isPending ? 'Loading...' : 'Load older messages'}
             </Button>}
-            {(messages.data || []).filter(message => message.chatId === chat.id).map((message, index, visibleMessages) => {
+            {visibleMessages.map((message, index) => {
               const mine = isOwnMessage(message, currentUserId);
               const previous = visibleMessages[index - 1];
               const newDay = !previous || new Date(previous.createdAt).toDateString() !== new Date(message.createdAt).toDateString();
               const sameSender = !newDay && previous?.senderId === message.senderId;
+              // Only messages that arrive after the first load slide in, not the history or older messages.
+              const isNew = firstLoadedId !== undefined && (firstLoadedId === null || firstLoadedIndex >= 0) && index > firstLoadedIndex;
               return (
                 <Fragment key={message.id}>
                 {newDay && <Typography variant="caption" sx={{ alignSelf: 'center', bgcolor: 'background.paper', px: 1.5, py: 0.5, borderRadius: 2, my: 2 }}>
                   {dayFormatter.format(new Date(message.createdAt))}
                 </Typography>}
-                <Box sx={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: { xs: '90%', md: '75%' }, mt: sameSender ? 0.5 : 2,
+                <Box sx={{ ...(isNew && { animation: 'messageIn 250ms cubic-bezier(0, 0, 0.2, 1) backwards', '--message-shift': mine ? '12px' : '-12px', '[dir="rtl"] &': { '--message-shift': mine ? '-12px' : '12px' } }), alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: { xs: '90%', md: '75%' }, mt: sameSender ? 0.5 : 2,
                   bgcolor: mine ? 'primary.main' : 'background.paper', color: mine ? 'primary.contrastText' : 'text.primary', px: 1.75, py: 1.25, borderRadius: 3,
                   borderBottomRightRadius: mine ? 4 : undefined, borderBottomLeftRadius: mine ? undefined : 4 }}>
                   <Typography dir="auto" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', unicodeBidi: 'plaintext' }}>{message.content}</Typography>
@@ -148,10 +163,12 @@ export default function ChatConversation({ chat, title, role = 'Patient', status
         <TextField label="Message" {...register('content')} error={!!errors.content} helperText={closed ? 'This conversation is closed.' : errors.content?.message}
           multiline minRows={1} maxRows={4} fullWidth disabled={pending || closed}
           sx={{ '& .MuiOutlinedInput-root': { borderRadius: 3 } }} />
-        <Button type="submit" variant="contained" disabled={!connected || closed || pending || !content.trim()}
+        {/* On xs only the icon is shown, so the text field gets more width. */}
+        <Button type="submit" variant="contained" aria-label="Send message" disabled={!connected || closed || pending || !content.trim()}
           startIcon={pending ? <CircularProgress size={18} color="inherit" /> : <MaterialIcon name="send" />}
-          sx={{ alignSelf: 'flex-end', minHeight: 44, borderRadius: 3 }}>
-          {pending ? 'Sending...' : 'Send'}
+          sx={{ alignSelf: 'flex-start', flexShrink: 0, whiteSpace: 'nowrap', minHeight: 56, borderRadius: 3, minWidth: { xs: 56, sm: 96 }, px: { xs: 1.5, sm: 2.5 },
+            '& .MuiButton-startIcon': { mr: { xs: 0, sm: 1 }, ml: { xs: 0, sm: -0.5 } } }}>
+          <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>{pending ? 'Sending...' : 'Send'}</Box>
         </Button>
       </Stack>
     </Stack>

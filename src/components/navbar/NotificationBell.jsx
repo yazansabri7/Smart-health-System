@@ -1,6 +1,6 @@
 import TemporaryAlert from '../layout/TemporaryAlert.jsx';
 import { useRef, useState } from 'react';
-import { Alert, Avatar, Badge, Box, Button, CircularProgress, Divider, IconButton, List, ListItem, ListItemButton, Popover, Stack, Tooltip, Typography } from '@mui/material';
+import { Alert, Avatar, Badge, Box, Button, CircularProgress, Divider, IconButton, List, ListItem, ListItemButton, Popover, Skeleton, Stack, Tooltip, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { useNavigate } from 'react-router-dom';
 import MaterialIcon from '../layout/MaterialIcon';
@@ -19,6 +19,13 @@ function NotificationBellContent() {
   const navigate = useNavigate();
   const notifications = useNotifications(Boolean(anchor));
   const unread = useUnreadCount();
+  // Animate the bell only when the unread count goes up (not on the first load).
+  const [previousUnread, setPreviousUnread] = useState(unread.data);
+  const [rings, setRings] = useState(0);
+  if (unread.data !== previousUnread) {
+    setPreviousUnread(unread.data);
+    if (previousUnread !== undefined && unread.data > previousUnread) setRings(rings + 1);
+  }
   const markRead = useMarkNotificationRead();
   const markAll = useMarkAllNotificationsRead();
   const submitting = useRef(false);
@@ -83,10 +90,10 @@ function NotificationBellContent() {
             setAnchor(event.currentTarget);
             unread.refetch();
           }}>
-          <Badge badgeContent={unread.data} color="error" overlap="circular"
+          <Badge key={rings} badgeContent={unread.data} color="error" overlap="circular"
             anchorOrigin={{ vertical: 'top', horizontal: 'right' }} invisible={!(unread.data > 0)}
-            sx={{ overflow: 'visible' }}>
-            <MaterialIcon name="notifications" />
+            sx={{ overflow: 'visible', '& .MuiBadge-badge': rings > 0 ? { animation: 'badgePop 400ms cubic-bezier(0, 0, 0.2, 1) 1 backwards', '@media (prefers-reduced-motion: reduce)': { animation: 'none' } } : undefined }}>
+            <MaterialIcon name="notifications" sx={rings > 0 ? { animation: 'bellShake 500ms ease-in-out 1', transformOrigin: '50% 12%', '@media (prefers-reduced-motion: reduce)': { animation: 'none' } } : undefined} />
           </Badge>
         </IconButton>
       </Tooltip>
@@ -110,7 +117,14 @@ function NotificationBellContent() {
           </TemporaryAlert>}
           <Box sx={{ maxHeight: 420, overflowY: 'auto' }} aria-busy={notifications.isFetching || pending}>
             {notifications.isPending ? (
-              <Box sx={{ p: 3, textAlign: 'center' }}><CircularProgress size={24} aria-label="Loading notifications" /></Box>
+              <Stack spacing={2} role="status" aria-label="Loading notifications" sx={{ p: 2 }}>
+                {[1, 2, 3].map(row => (
+                  <Stack key={row} direction="row" spacing={1.5}>
+                    <Skeleton variant="circular" width={36} height={36} />
+                    <Box sx={{ flex: 1 }}><Skeleton width="60%" /><Skeleton width="90%" /></Box>
+                  </Stack>
+                ))}
+              </Stack>
             ) : notifications.isError && items.length === 0 ? (
               <Alert severity="error" sx={{ m: 2 }} action={
                 <Button color="inherit" disabled={notifications.isFetching} onClick={() => notifications.refetch()}>Retry</Button>
@@ -119,10 +133,10 @@ function NotificationBellContent() {
               <Typography color="text.secondary" sx={{ p: 3 }}>No notifications yet</Typography>
             ) : (
               <List disablePadding aria-label="Notifications">
-                {items.map(notification => {
+                {items.map((notification, index) => {
                   const date = parseBackendTimestamp(notification.createdAt);
                   return (
-                    <ListItem key={notification.id} disablePadding>
+                    <ListItem key={notification.id} disablePadding className="stagger-item" style={{ '--stagger-index': index }}>
                       <ListItemButton onClick={() => handleNotificationClick(notification)} disabled={pending}
                         aria-label={`${notification.isRead === false ? 'Unread: ' : ''}${notification.title}`}
                         sx={{ alignItems: 'flex-start', p: 2,

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Avatar, Badge, Box, Button, Chip, ButtonBase, Skeleton, Stack, Typography, useTheme } from '@mui/material';
+import { Avatar, Badge, Box, Button, Chip, ButtonBase, Skeleton, Stack, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { BarChart, Gauge, gaugeClasses, PieChart } from '@mui/x-charts';
 import { Link, useNavigate } from 'react-router-dom';
 import MaterialIcon from '../../components/layout/MaterialIcon';
@@ -62,6 +62,7 @@ function formatChatTime(value, now) {
 
 export default function DoctorDashboard() {
   const theme = useTheme();
+  const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
   const navigate = useNavigate();
   // Read the clock once, so the page does not change while it is open.
   const [now] = useState(() => Date.now());
@@ -148,14 +149,14 @@ export default function DoctorDashboard() {
 
         <DashboardCard index={5} title="Patients by age" {...patientsState} isEmpty={ageCounts.every(count => count === 0)}
           empty={<Typography color="text.secondary">No age information yet.</Typography>}>
-          <BarChart height={260} hideLegend
+          <BarChart height={260} hideLegend skipAnimation={reduced}
             xAxis={[{ scaleType: 'band', data: ageGroups }]} yAxis={[{ tickMinStep: 1, min: 0 }]}
             series={[{ data: ageCounts, label: 'Patients', color: theme.palette.primary.main }]} />
         </DashboardCard>
 
         <DashboardCard index={6} title="Patients by BMI" {...patientsState} isEmpty={bmiData.length === 0}
           empty={<Typography color="text.secondary">No height and weight information yet.</Typography>}>
-          <PieChart height={260} series={[{ data: bmiData, innerRadius: 55, outerRadius: 100, paddingAngle: 2, cornerRadius: 4 }]} />
+          <PieChart height={260} skipAnimation={reduced} series={[{ data: bmiData, innerRadius: 55, outerRadius: 100, paddingAngle: 2, cornerRadius: 4 }]} />
         </DashboardCard>
       </Box>
 

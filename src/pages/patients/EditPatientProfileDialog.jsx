@@ -1,12 +1,13 @@
 import TemporaryAlert from '../../components/layout/TemporaryAlert.jsx';
 import { useRef } from 'react';
-import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography, InputAdornment } from '@mui/material';
+import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography, InputAdornment, useMediaQuery } from '@mui/material';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { patientProfileSchema } from '../../validations/patientProfileSchema.js';
 import useUpdatePatientProfile from '../../hooks/useUpdatePatientProfile.js';
 
 export default function EditPatientProfileDialog({ profile, onClose, onUpdated }) {
+  const fullScreen = useMediaQuery(theme => theme.breakpoints.down('sm'));
   const request = useUpdatePatientProfile();
   const saving = useRef(false);
   const defaultValues = { fullName: profile.fullName ?? '', phoneNumber: profile.phoneNumber ?? '', city: profile.city ?? '', height: profile.height ?? '', weight: profile.weight ?? '' };
@@ -48,7 +49,7 @@ export default function EditPatientProfileDialog({ profile, onClose, onUpdated }
   }
 
   return (
-    <Dialog open onClose={handleClose} disableEscapeKeyDown={pending} fullWidth maxWidth="sm"
+    <Dialog open fullScreen={fullScreen} onClose={handleClose} disableEscapeKeyDown={pending} fullWidth maxWidth="sm"
       aria-labelledby="edit-patient-profile-title" slotProps={{ paper: { sx: { borderRadius: 4 } } }}>
       <Box component="form" noValidate onSubmit={event => handleSubmit(handleSave)(event)} aria-busy={pending}>
         <DialogTitle id="edit-patient-profile-title">Edit Profile</DialogTitle>

@@ -55,8 +55,8 @@ function AvailableDoctorsContent() {
             </Alert>
           ) : doctors.length === 0 ? (
             <Stack alignItems="center" sx={{ py: 4, color: 'primary.main' }}><CareIllustration sx={{ maxWidth: 240 }} /><Typography color="text.secondary">No doctors available yet.</Typography></Stack>
-          ) : <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: 2 }}>{doctors.map(doctor => (
-            <Stack component={Paper} variant="outlined" key={doctor.id} spacing={2} sx={{ p: 3, borderRadius: 3 }}>
+          ) : <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: 2 }}>{doctors.map((doctor, index) => (
+            <Stack component={Paper} variant="outlined" key={doctor.id} spacing={2} className="stagger-item" style={{ '--stagger-index': index }} sx={{ p: 3, borderRadius: 3 }}>
               <Avatar src={doctor.profileImage || undefined} alt={doctor.doctorName || 'Doctor'}
                 sx={{ bgcolor: 'action.selected', color: 'primary.main', width: 64, height: 64 }}>
                 <MaterialIcon name="medical_services" />

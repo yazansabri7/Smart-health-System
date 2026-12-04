@@ -38,7 +38,7 @@ export default function StatCard({ icon, label, values, separator = '', unit = '
   }
 
   return (
-    <Grow in timeout={reduced ? 0 : 500} style={{ transformOrigin: '0 0 0', transitionDelay: reduced ? '0ms' : `${index * 80}ms` }}>
+    <Grow in timeout={reduced ? 0 : 500} style={{ transformOrigin: '0 0 0', transitionDelay: reduced ? '0ms' : `${Math.min(index, 6) * 60}ms` }}>
       <Box sx={{ minWidth: 0, height: '100%' }}>
         <Paper variant="outlined" {...(to ? { component: Link, to } : {})}
           sx={{ display: 'block', height: '100%', p: 3, borderRadius: 3, color: 'inherit', textDecoration: 'none',

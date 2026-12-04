@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Box, Button, Skeleton, Stack, Typography, useTheme } from '@mui/material';
+import { Alert, Box, Button, Skeleton, Stack, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { LineChart } from '@mui/x-charts';
 import { Link } from 'react-router-dom';
 import TemporaryAlert from '../../components/layout/TemporaryAlert.jsx';
@@ -16,6 +16,7 @@ const shortDateFormatter = new Intl.DateTimeFormat(undefined, { month: 'short', 
 
 export default function AiPredictions() {
   const theme = useTheme();
+  const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
   const [selectedId, setSelectedId] = useState(null);
   const analyze = useAnalyzeMyHealth();
   const history = useMyAnalysisHistory(10);
@@ -42,12 +43,12 @@ export default function AiPredictions() {
       <Typography color="text.secondary" sx={{ mb: 3 }}>Get a health analysis based on your latest readings.</Typography>
 
       <Stack spacing={3}>
-        <Button variant="contained" disabled={analyze.isPending} onClick={handleAnalyze} startIcon={<MaterialIcon name="psychology" />}
+        <Button variant="contained" disabled={analyze.isPending} onClick={handleAnalyze} startIcon={<MaterialIcon name="psychology" sx={analyze.isPending ? { animation: 'analyzePulse 1.2s ease-in-out infinite' } : undefined} />}
           sx={{ alignSelf: 'flex-start', borderRadius: 3 }}>
-          {analyze.isPending ? 'Analyzing...' : 'Analyze my health'}
+          {analyze.isPending ? 'Analyzing…' : 'Analyze my health'}
         </Button>
 
-        {analyze.isPending && <AnalyzingIndicator text="Analyzing your readings..." />}
+        {analyze.isPending && <AnalyzingIndicator text="Analyzing your readings…" />}
         {analyze.isError && <Alert severity="error">{getAnalysisError(analyze.error, 'Unable to analyze your readings. Please try again.')}</Alert>}
         {analyze.isSuccess && analyze.data?.message && (
           <TemporaryAlert key={analyze.submittedAt} severity={analyze.data.data?.isCached ? 'info' : 'success'}>{analyze.data.message}</TemporaryAlert>
@@ -79,7 +80,7 @@ export default function AiPredictions() {
           <DashboardCard index={1} title="Risk score over time" isPending={history.isPending} isError={history.isError}
             isFetching={history.isFetching} onRetry={() => history.refetch()} isEmpty={chartItems.length === 0}
             empty={<Typography color="text.secondary">The chart appears after your first analysis.</Typography>}>
-            <LineChart height={260} hideLegend
+            <LineChart height={260} hideLegend skipAnimation={reduced}
               series={[{ data: chartItems.map(item => item.riskScore), label: 'Risk score', color: theme.palette.primary.main, valueFormatter: value => `${Math.round(value * 100)}%` }]}
               xAxis={[{ scaleType: 'point', data: chartItems.map(item => parseBackendTimestamp(item.createdAt)), valueFormatter: date => shortDateFormatter.format(date) }]}
               yAxis={[{ min: 0, max: 1, valueFormatter: value => `${Math.round(value * 100)}%` }]} />

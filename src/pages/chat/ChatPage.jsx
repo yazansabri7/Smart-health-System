@@ -11,12 +11,18 @@ import { isOwnMessage } from '../../services/chatMessages.js';
 
 const timeFormatter = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' });
 const dateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+const shortDateFormatter = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
 
-// Today shows the time, any other day shows the date (in local time).
+// Short text for the conversation list (local time): today shows the time, yesterday "Yesterday",
+// this year "Nov 23", and older days "Nov 23, 2025".
 function formatChatTime(value) {
   const date = value ? new Date(value) : null;
   if (!date || Number.isNaN(date.getTime())) return '';
-  return date.toDateString() === new Date().toDateString() ? timeFormatter.format(date) : dateFormatter.format(date);
+  const now = new Date();
+  if (date.toDateString() === now.toDateString()) return timeFormatter.format(date);
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
+  return date.getFullYear() === now.getFullYear() ? shortDateFormatter.format(date) : dateFormatter.format(date);
 }
 
 function ChatWorkspace({ currentUserId, role }) {
@@ -34,21 +40,23 @@ function ChatWorkspace({ currentUserId, role }) {
   };
 
   return (
-    <Box sx={{ height: { xs: '78dvh', md: '80dvh' }, minHeight: 420, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-      <Typography variant="overline" color="text.secondary">{role} workspace</Typography>
-      <Typography component="h2" variant="h4" sx={{ fontWeight: 750, mt: 0.5, mb: 1, fontSize: { xs: 26, sm: 32 } }}>Messages</Typography>
-      <Typography color="text.secondary" sx={{ px: 3, py: 2, borderBottom: 1, borderColor: 'divider' }}>
-        {role === 'Doctor' ? 'Your conversations with your patients.' : 'Your conversations with your doctors.'}
-      </Typography>
+    // The height is the screen minus the navbar (72px + 1px border) and the page padding (16px, 24px or 32px top and bottom).
+    <Box sx={{ height: { xs: 'calc(100dvh - 105px)', sm: 'calc(100dvh - 121px)', lg: 'calc(100dvh - 137px)' }, minHeight: 420, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+      <Stack direction="row" spacing={1.5} alignItems="baseline" flexWrap="wrap" useFlexGap sx={{ mb: 1.5, flexShrink: 0 }}>
+        <Typography component="h2" variant="h4" sx={{ fontWeight: 750, fontSize: { xs: 22, sm: 26 } }}>Messages</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ display: { xs: 'none', sm: 'block' } }}>
+          {role === 'Doctor' ? 'Your conversations with your patients.' : 'Your conversations with your doctors.'}
+        </Typography>
+      </Stack>
       <Paper variant="outlined" sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden', borderRadius: 3 }}>
-        <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={2} sx={{ mb: 3 }}>
+        <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={2} sx={{ px: 2, py: 1.5, borderBottom: 1, borderColor: 'divider', flexShrink: 0 }}>
           <Typography component="h3" variant="h6">Conversations</Typography>
-          <Stack direction="row" spacing={1} alignItems="center" role="status" aria-label={`Messaging connection: ${status}`}>
-            <Box sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: status === 'Connected' ? 'success.main' : status === 'Disconnected' ? 'error.main' : 'warning.main' }} />
-            <Typography variant="caption" color="text.secondary">{status}</Typography>
+          <Stack direction="row" spacing={1} alignItems="center" role="status" aria-label={`Messaging connection: ${status}`} sx={{ ml: 'auto' }}>
+            <Box sx={{ width: 7, height: 7, flexShrink: 0, display: 'block', borderRadius: '50%', bgcolor: status === 'Connected' ? 'success.main' : status === 'Disconnected' ? 'error.main' : 'warning.main' }} />
+            <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1 }}>{status}</Typography>
           </Stack>
         </Stack>
-        {status === 'Disconnected' && <Alert severity="warning" sx={{ mb: 2 }} action={
+        {status === 'Disconnected' && <Alert severity="warning" sx={{ m: 1.5, flexShrink: 0 }} action={
           <Button color="inherit" onClick={() => chatService.connectChat().catch(() => {})}>Reconnect</Button>
         }>Chat is disconnected. Reconnect to send messages.</Alert>}
         {chats.isPending ? <Stack spacing={2} sx={{ p: 3 }} aria-label="Loading conversations">{[1, 2, 3].map(row => <Skeleton key={row} variant="rounded" height={64} />)}</Stack> : chats.isError ? (
@@ -58,7 +66,7 @@ function ChatWorkspace({ currentUserId, role }) {
         ) : availableChats.length === 0 ? (
           <Stack alignItems="center" sx={{ p: 3, color: 'primary.main' }}><CareIllustration sx={{ maxWidth: 240 }} /><Typography color="text.secondary">No conversations available yet.</Typography></Stack>
         ) : (
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '300px minmax(0, 1fr)' }, flex: 1, minHeight: 0 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '300px minmax(0, 1fr)' }, gridTemplateRows: 'minmax(0, 1fr)', flex: 1, minHeight: 0 }}>
             <List aria-label="Conversations" sx={{ p: 1, minHeight: 0, overflowY: 'auto', borderRight: { md: 1 }, borderColor: { md: 'divider' }, display: { xs: selectedChat ? 'none' : 'block', md: 'block' } }}>
               {availableChats.map(chat => (
                 <ListItemButton key={chat.id} selected={chat.id === selectedId} onClick={() => setSelectedId(chat.id)}
@@ -67,9 +75,9 @@ function ChatWorkspace({ currentUserId, role }) {
                     {conversationTitle(chat).split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase()}
                   </Avatar>
                   <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between">
+                    <Stack direction="row" spacing={1} alignItems="baseline" justifyContent="space-between">
                       <Typography fontWeight={600} noWrap>{conversationTitle(chat)}</Typography>
-                      <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>{formatChatTime(chat.lastMessageAt)}</Typography>
+                      <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}>{formatChatTime(chat.lastMessageAt)}</Typography>
                     </Stack>
                     <Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between">
                       <Typography variant="body2" color="text.secondary" noWrap>

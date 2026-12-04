@@ -77,7 +77,10 @@ export default function Sidebar({ role, navigation, collapsed, onNavigate, onLog
                 px: collapsed ? 1.75 : 2,
                 borderRadius: 2.5,
                 color: 'text.secondary',
-                transition: 'background-color 160ms, color 160ms',
+                transition: 'background-color 200ms, color 200ms, box-shadow 200ms',
+                '& .MuiListItemIcon-root': { transition: 'transform 180ms cubic-bezier(0, 0, 0.2, 1)' },
+                '&:hover .MuiListItemIcon-root': { transform: 'scale(1.1)' },
+                '@media (prefers-reduced-motion: reduce)': { transition: 'none', '&:hover .MuiListItemIcon-root': { transform: 'none' } },
                 '&:hover': { bgcolor: 'action.hover', color: 'primary.main' },
                 '&.active': {
                   bgcolor: 'action.selected',

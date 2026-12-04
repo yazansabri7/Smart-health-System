@@ -22,7 +22,7 @@ function AdminAvatar({ displayName }) {
   const { data: profile } = useAdminProfile();
   return (
     <Avatar src={profile?.profilePicture || undefined} sx={{ width: 34, height: 34, bgcolor: 'primary.main', fontSize: 14 }}>
-      {displayName.charAt(0).toUpperCase()}
+      {displayName.charAt(0).toUpperCase() || '?'}
     </Avatar>
   );
 }
@@ -31,7 +31,7 @@ function PatientAvatar({ displayName }) {
   const { data: profile } = usePatientProfile();
   return (
     <Avatar src={profile?.profilePicture || undefined} sx={{ width: 34, height: 34, bgcolor: 'primary.main', fontSize: 14 }}>
-      {displayName.charAt(0).toUpperCase()}
+      {displayName.charAt(0).toUpperCase() || '?'}
     </Avatar>
   );
 }
@@ -40,7 +40,7 @@ function DoctorAvatar({ displayName }) {
   const { data: profile } = useDoctorProfile();
   return (
     <Avatar src={profile?.profilePicture || undefined} sx={{ width: 34, height: 34, bgcolor: 'primary.main', fontSize: 14 }}>
-      {displayName.charAt(0).toUpperCase()}
+      {displayName.charAt(0).toUpperCase() || '?'}
     </Avatar>
   );
 }
@@ -131,13 +131,13 @@ export default function Navbar({
             sx={{ p: 0.5 }}
           >
             {role === 'Doctor' ? <DoctorAvatar displayName={displayName} /> : role === 'Patient' ? <PatientAvatar displayName={displayName} /> : role === 'Admin' ? <AdminAvatar displayName={displayName} /> : <Avatar src={user?.avatarUrl} sx={{ width: 34, height: 34, bgcolor: 'primary.main', fontSize: 14 }}>
-              {displayName.charAt(0).toUpperCase()}
+              {displayName.charAt(0).toUpperCase() || '?'}
             </Avatar>}
           </IconButton>
         </Tooltip>
-        <Box sx={{ display: { xs: 'none', md: 'block' }, maxWidth: 160 }}>
-          <Typography noWrap variant="body2" fontWeight={700}>{displayName}</Typography>
-          <Typography variant="caption" color="text.secondary">{role}</Typography>
+        <Box sx={{ display: { xs: 'none', md: 'flex' }, flexDirection: 'column', justifyContent: 'center', alignSelf: 'center', maxWidth: 160, minWidth: 0 }}>
+          <Typography noWrap variant="body2" fontWeight={700} sx={{ lineHeight: 1.3 }}>{displayName}</Typography>
+          <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.3 }}>{role}</Typography>
         </Box>
         <Menu id="account-menu" anchorEl={profileAnchor} open={Boolean(profileAnchor)} onClose={closeProfileMenu}>
           <MenuItem disabled>{displayName}</MenuItem>

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Paper, Skeleton, Stack, TextField, Typography, useMediaQuery } from '@mui/material';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import TemporaryAlert from '../../components/layout/TemporaryAlert.jsx';
@@ -11,6 +11,7 @@ import useAuth from '../../auth/useAuth.js';
 import { doctorProfileSchema } from '../../validations/doctorProfileSchema.js';
 
 function EditAdminProfileDialog({ profile, onClose, onUpdated }) {
+  const fullScreen = useMediaQuery(theme => theme.breakpoints.down('sm'));
   const request = useUpdateAdminProfile();
   const saving = useRef(false);
   const { register, handleSubmit, formState: { errors, isDirty } } = useForm({
@@ -39,7 +40,7 @@ function EditAdminProfileDialog({ profile, onClose, onUpdated }) {
   }
 
   return (
-    <Dialog open onClose={handleClose} disableEscapeKeyDown={pending} fullWidth maxWidth="sm"
+    <Dialog open fullScreen={fullScreen} onClose={handleClose} disableEscapeKeyDown={pending} fullWidth maxWidth="sm"
       aria-labelledby="edit-admin-profile-title" slotProps={{ paper: { sx: { borderRadius: 4 } } }}>
       <Box component="form" noValidate onSubmit={event => handleSubmit(handleSave)(event)} aria-busy={pending}>
         <DialogTitle id="edit-admin-profile-title">Edit Profile</DialogTitle>
@@ -79,7 +80,7 @@ function AdminProfileContent() {
     <Box>
       <Typography variant="overline" color="text.secondary">Admin workspace</Typography>
       <Typography component="h2" variant="h4" sx={{ fontWeight: 750, mt: 0.5, mb: 3 }}>Profile</Typography>
-      {isPending ? <CircularProgress size={24} aria-label="Loading admin profile" /> : isError ? (
+      {isPending ? <Stack spacing={3} role="status" aria-label="Loading admin profile"><Skeleton variant="rounded" height={130} /><Skeleton variant="rounded" height={220} /></Stack> : isError ? (
         <Alert severity="error" action={<Button color="inherit" disabled={isFetching} onClick={() => refetch()}>Try again</Button>}>
           Unable to load your profile. Please try again.
         </Alert>
